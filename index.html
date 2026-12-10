@@ -863,6 +863,13 @@
       studyIndex: 0,
       studyFilter: 'all',       // 'all' | 'unmastered'
       studyMaskChinese: false,
+      studyOrder: [],           // shuffled word ids for the selected range
+      lastStudyFirstId: null,   // avoid starting with the same word twice in a row
+      lastQuizFirstId: null,
+      activeRange: [],          // snapshot of the words in the range chosen when a mode starts
+      matchPool: [],            // shuffled words of the range for the match game
+      matchCursor: 0,
+      lastMatchFirstId: null,
 
       // Match Game State
       matchRound: 1,
@@ -1183,11 +1190,39 @@
       state.studyMaskChinese = false;
       state.studyIndex = 0;
 
+      // Randomize the order within the selected range, and never open with
+      // the same first word as last time.
+      state.activeRange = [...selectedWords];
+      const shuffled = shuffleAvoidFirst(selectedWords, state.lastStudyFirstId);
+      state.studyOrder = shuffled.map(w => w.id);
+      state.lastStudyFirstId = shuffled[0].id;
+
       hideAllMainViews();
       document.getElementById('studyAtlasView').classList.remove('hidden');
       document.getElementById('headerHomeBtn').classList.remove('hidden');
 
       refreshStudyList(true);
+    }
+
+    // Shuffle, and make sure the first item differs from avoidId (when possible)
+    function shuffleAvoidFirst(words, avoidId) {
+      const arr = shuffleArray(words);
+      if (arr.length > 1 && avoidId !== null && arr[0].id === avoidId) {
+        const j = 1 + Math.floor(Math.random() * (arr.length - 1));
+        [arr[0], arr[j]] = [arr[j], arr[0]];
+      }
+      return arr;
+    }
+
+    // Keep the study list in the shuffled order (stable while navigating / filtering)
+    function applyStudyOrder(words) {
+      const pos = new Map(state.studyOrder.map((id, i) => [id, i]));
+      // If the range changed or order is missing, rebuild a fresh shuffle
+      if (words.some(w => !pos.has(w.id))) {
+        state.studyOrder = shuffleArray(VOCAB_DB.filter(w => words.some(x => x.id === w.id))).map(w => w.id);
+        state.studyOrder.forEach((id, i) => pos.set(id, i));
+      }
+      return [...words].sort((a, b) => pos.get(a.id) - pos.get(b.id));
     }
 
     function setStudyFilter(filterType) {
@@ -1197,7 +1232,7 @@
     }
 
     function refreshStudyList(autoSpeak = false) {
-      const rangeWords = validateAndCountRange() || VOCAB_DB;
+      const rangeWords = state.activeRange.length ? state.activeRange : (validateAndCountRange() || VOCAB_DB);
       const masteredInRange = rangeWords.filter(w => progressData.masteredIds.includes(w.id));
 
       // Update range mastery bar
@@ -1227,6 +1262,8 @@
           state.studyList = unmastered;
         }
       }
+
+      state.studyList = applyStudyOrder(state.studyList);
 
       if (state.studyIndex >= state.studyList.length) {
         state.studyIndex = 0;
@@ -1338,22 +1375,33 @@
       if (!selectedWords || selectedWords.length === 0) return;
 
       state.matchRound = 1;
+      state.activeRange = [...selectedWords];
+      state.matchPool = shuffleAvoidFirst(selectedWords, state.lastMatchFirstId);
+      state.matchCursor = 0;
       hideAllMainViews();
       document.getElementById('matchGameView').classList.remove('hidden');
       document.getElementById('headerHomeBtn').classList.remove('hidden');
 
-      setupMatchRound(selectedWords);
+      setupMatchRound();
     }
 
     function nextMatchGameRound() {
-      const selectedWords = validateAndCountRange() || VOCAB_DB;
       state.matchRound++;
-      setupMatchRound(selectedWords);
+      setupMatchRound();
     }
 
-    function setupMatchRound(wordPool) {
-      const pairCount = Math.min(5, wordPool.length);
-      const chosenWords = shuffleArray(wordPool).slice(0, pairCount);
+    function setupMatchRound() {
+      // Always draw from the selected range only. Words are dealt from a shuffled
+      // pool so rounds don't repeat words until the whole range has been used.
+      const range = state.activeRange;
+      const pairCount = Math.min(5, range.length);
+      if (state.matchCursor + pairCount > state.matchPool.length) {
+        state.matchPool = shuffleArray(range);
+        state.matchCursor = 0;
+      }
+      const chosenWords = state.matchPool.slice(state.matchCursor, state.matchCursor + pairCount);
+      state.matchCursor += pairCount;
+      if (state.matchRound === 1) state.lastMatchFirstId = chosenWords[0].id;
 
       state.matchPairsCount = pairCount;
       state.matchMatchedCount = 0;
@@ -1796,7 +1844,10 @@
       const selectedWords = validateAndCountRange();
       if (!selectedWords || selectedWords.length === 0) return;
 
-      state.sessionPool = state.order === 'random' ? shuffleArray(selectedWords) : [...selectedWords];
+      state.sessionPool = state.order === 'random'
+        ? shuffleAvoidFirst(selectedWords, state.lastQuizFirstId)
+        : [...selectedWords];
+      state.lastQuizFirstId = state.sessionPool[0].id;
       state.sessionCursor = 0;
       state.roundNumber = 1;
       state.isRetryRound = false;
