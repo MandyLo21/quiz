@@ -14,6 +14,11 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
   <style>
+    html {
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
     body {
       font-family: 'Fredoka', 'Nunito', 'Noto Sans TC', sans-serif;
       background-color: #FFFDF7;
@@ -26,6 +31,21 @@
       overflow-x: hidden;
     }
 
+    /* Uniform, centered control layout (works with JS that swaps className) */
+    .range-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 3.5rem;
+      line-height: 1.25;
+      text-align: center;
+    }
+    #orderRandomBtn, #orderSeqBtn {
+      min-height: 3.5rem;
+      line-height: 1.2;
+      text-align: center;
+    }
     /* 3D Flashcard Flip Animation */
     .perspective-1000 {
       perspective: 1000px;
@@ -75,8 +95,8 @@
 
     /* Pop-in Animation for Feedback Banner */
     @keyframes popIn {
-      0% { transform: scale(0.7); opacity: 0; }
-      70% { transform: scale(1.08); opacity: 1; }
+      0% { transform: scale(0.94); opacity: 0; }
+      70% { transform: scale(1.015); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-pop {
@@ -99,7 +119,6 @@
       transition: all 0.15s ease;
     }
     .letter-blank-input:focus {
-      transform: translateY(-3px) scale(1.06);
       box-shadow: 0 6px 14px -3px rgba(139, 92, 246, 0.35);
     }
 
@@ -121,7 +140,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6">
+<body class="min-h-[100dvh] flex flex-col items-center justify-start p-3 sm:p-6">
 
   <!-- Top Navigation / Header with Gamified Pet & Stars -->
   <header class="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 bg-white/95 backdrop-blur-sm border-4 border-amber-200 rounded-3xl px-4 py-2.5 sm:px-5 sm:py-3 shadow-sm mb-3 sm:mb-4">
@@ -154,7 +173,7 @@
   </header>
 
   <!-- Main Content Container -->
-  <main class="w-full max-w-2xl flex-grow flex flex-col justify-center">
+  <main class="w-full max-w-2xl flex-grow flex flex-col justify-start min-w-0">
 
     <!-- ==================== 1. HOME / SETUP VIEW ==================== -->
     <section id="setupView" class="bg-white border-4 border-sky-200 rounded-[2rem] p-5 sm:p-7 shadow-lg space-y-5 animate-pop">
@@ -171,11 +190,11 @@
 
       <!-- Shared Step 1: Select Range -->
       <div class="bg-sky-50/70 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <label class="flex items-center gap-2 text-base sm:text-lg font-black text-sky-800">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-base sm:text-lg font-black text-sky-800 whitespace-nowrap">
             <span>🎯</span> 選擇單字範圍
           </label>
-          <span id="rangeCountBadge" class="bg-white text-sky-700 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-full border border-sky-200">
+          <span id="rangeCountBadge" class="bg-white text-sky-700 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-full border border-sky-200 whitespace-nowrap">
             已選 <span class="text-rose-500 text-sm sm:text-base">87</span> 個單字
           </span>
         </div>
@@ -183,7 +202,7 @@
         <!-- Quick Range Pills -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button type="button" onclick="setQuickRange(359, 445, this)" class="range-pill active-pill btn-bounce py-2 px-2.5 rounded-2xl font-extrabold text-xs sm:text-sm border-2 bg-sky-500 text-white border-sky-600 shadow-sm">
-            🌟 全部 (87題)
+            🌟 全部<br><span class="text-[11px] font-bold opacity-80">共 87 題</span>
           </button>
           <button type="button" onclick="setQuickRange(359, 387, this)" class="range-pill btn-bounce py-2 px-2.5 rounded-2xl font-extrabold text-xs sm:text-sm border-2 bg-white text-sky-700 border-sky-200 hover:bg-sky-100">
             ☀️ 359~387<br><span class="text-[11px] font-bold opacity-80">形容詞與天氣</span>
@@ -197,15 +216,15 @@
         </div>
 
         <!-- Custom Number Inputs -->
-        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-1">
-          <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-2xl border-2 border-sky-200">
-            <span class="text-xs sm:text-sm font-bold text-slate-500">從編號</span>
-            <input type="number" id="startIdInput" min="359" max="445" value="359" onchange="onCustomRangeChange()" class="w-16 sm:w-20 text-center font-black text-base sm:text-lg text-sky-700 bg-sky-50 rounded-xl py-1 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400">
+        <div class="grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] items-stretch gap-2 pt-1">
+          <div class="flex flex-col sm:flex-row items-center sm:justify-between gap-1 sm:gap-1.5 bg-white px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-2xl border-2 border-sky-200 min-w-0">
+            <span class="text-xs sm:text-sm font-bold text-slate-500 whitespace-nowrap">從編號</span>
+            <input type="number" inputmode="numeric" id="startIdInput" min="359" max="445" value="359" onchange="onCustomRangeChange()" class="w-full min-w-[4.5rem] sm:max-w-[5rem] text-center font-black text-lg text-sky-700 bg-sky-50 rounded-xl py-1.5 sm:py-1 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400">
           </div>
-          <span class="font-black text-sky-400 text-lg">～</span>
-          <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-2xl border-2 border-sky-200">
-            <span class="text-xs sm:text-sm font-bold text-slate-500">到編號</span>
-            <input type="number" id="endIdInput" min="359" max="445" value="445" onchange="onCustomRangeChange()" class="w-16 sm:w-20 text-center font-black text-base sm:text-lg text-sky-700 bg-sky-50 rounded-xl py-1 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400">
+          <span class="hidden sm:flex items-center font-black text-sky-400 text-lg">～</span>
+          <div class="flex flex-col sm:flex-row items-center sm:justify-between gap-1 sm:gap-1.5 bg-white px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-2xl border-2 border-sky-200 min-w-0">
+            <span class="text-xs sm:text-sm font-bold text-slate-500 whitespace-nowrap">到編號</span>
+            <input type="number" inputmode="numeric" id="endIdInput" min="359" max="445" value="445" onchange="onCustomRangeChange()" class="w-full min-w-[4.5rem] sm:max-w-[5rem] text-center font-black text-lg text-sky-700 bg-sky-50 rounded-xl py-1.5 sm:py-1 border border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400">
           </div>
         </div>
         <p id="rangeErrorMsg" class="hidden text-center text-rose-500 font-bold text-sm bg-rose-50 py-1.5 rounded-xl border border-rose-200"></p>
@@ -214,11 +233,11 @@
       <!-- ===== HUB A: 趣味背單字 (STUDY & MINI-GAMES OPTIONS) ===== -->
       <div id="studySetupPanel" class="space-y-4 animate-pop">
         <div class="bg-amber-50/80 border-2 border-amber-200 rounded-3xl p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="flex items-center gap-2 text-base sm:text-lg font-black text-amber-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-2 text-base sm:text-lg font-black text-amber-800 whitespace-nowrap">
               <span>🎮</span> 選擇背單字玩法
             </label>
-            <span class="text-xs font-extrabold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full">邊玩邊賺星星 ⭐</span>
+            <span class="text-xs font-extrabold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full whitespace-nowrap">邊玩邊賺星星 ⭐</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -239,6 +258,15 @@
                 <div class="text-xs font-bold text-slate-600 mt-0.5">點擊英文聽發音並配對中文，連擊 Combo 拿高分星星！</div>
               </div>
             </button>
+
+            <!-- Study Mode 3: Listening Player -->
+            <button type="button" onclick="startListenMode()" class="btn-bounce sm:col-span-2 p-4 rounded-3xl text-left border-3 border-sky-400 bg-gradient-to-br from-sky-50 to-emerald-50 hover:from-sky-100 hover:to-emerald-100 shadow-sm flex items-center gap-3.5 group">
+              <span class="text-4xl bg-sky-100 group-hover:scale-110 transition-transform p-2.5 rounded-2xl">🎧</span>
+              <div>
+                <div class="font-black text-lg text-sky-800">單字聽力播放器</div>
+                <div class="text-xs font-bold text-slate-600 mt-0.5">依選取範圍連續播放單字發音，可選慢速／正常速、重複次數！</div>
+              </div>
+            </button>
           </div>
         </div>
       </div>
@@ -252,10 +280,10 @@
           </label>
           <div class="grid grid-cols-2 gap-3">
             <button type="button" id="orderRandomBtn" onclick="setOrder('random')" class="btn-bounce py-2.5 px-3 rounded-2xl font-extrabold text-sm sm:text-base border-3 border-amber-500 bg-amber-400 text-amber-950 shadow-sm flex items-center justify-center gap-1.5">
-              <span>🎲</span> 隨機出題 (預設)
+              <span>🎲</span><span class="text-center">隨機出題<br><span class="text-[11px] font-bold opacity-70">(預設)</span></span>
             </button>
             <button type="button" id="orderSeqBtn" onclick="setOrder('sequential')" class="btn-bounce py-2.5 px-3 rounded-2xl font-extrabold text-sm sm:text-base border-2 border-amber-200 bg-white text-amber-800 hover:bg-amber-100 flex items-center justify-center gap-1.5">
-              <span>📋</span> 原本編號順序
+              <span>📋</span><span class="text-center">依編號順序<br><span class="text-[11px] font-bold opacity-70">(由小到大)</span></span>
             </button>
           </div>
         </div>
@@ -362,7 +390,7 @@
         <!-- Center Content: Emoji Clue + Big English + Audio Buttons + Chinese -->
         <div class="text-center my-auto space-y-3 py-2 w-full">
           <div id="studyWordEmoji" class="text-5xl sm:text-6xl">🥰</div>
-          <div id="studyEnglishWord" class="text-4xl sm:text-6xl font-black text-slate-800 tracking-wide">cute</div>
+          <div id="studyEnglishWord" class="text-3xl sm:text-6xl font-black text-slate-800 tracking-wide break-words max-w-full">cute</div>
           
           <!-- Pronunciation Controls: Normal + Tortoise Slow Speed -->
           <div class="flex items-center justify-center gap-2.5 pt-1">
@@ -402,6 +430,50 @@
         <button type="button" onclick="startMatchGame()" class="btn-bounce inline-flex items-center gap-2 bg-pink-500 hover:bg-pink-600 text-white font-black px-6 py-3 rounded-full border-b-4 border-pink-700 shadow-md text-sm sm:text-base">
           <span>🎈</span> 背得差不多了？來玩「單字消消樂」挑戰！
         </button>
+      </div>
+    </section>
+
+    <!-- ==================== 1D. LISTENING PLAYER VIEW ==================== -->
+    <section id="listenView" class="hidden space-y-4 animate-pop">
+      <div class="bg-white/95 border-4 border-sky-200 rounded-3xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="bg-sky-100 text-sky-800 font-black px-3 py-1 rounded-full text-xs sm:text-sm">🎧 單字聽力播放器</span>
+          <span class="text-sm font-black text-slate-600">第 <span id="listenIdx" class="text-sky-600 text-base">1</span> / <span id="listenTotal">87</span> 個</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="listenSlowBtn" onclick="setListenSpeed('slow')" class="btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2">🐢 慢速</button>
+          <button type="button" id="listenNormalBtn" onclick="setListenSpeed('normal')" class="btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2">🐇 正常速</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="listenSeqBtn" onclick="setListenOrder('sequential')" class="btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2">📋 依編號順序</button>
+          <button type="button" id="listenRandBtn" onclick="setListenOrder('random')" class="btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2">🎲 隨機順序</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm font-extrabold text-slate-600">
+          <label class="flex items-center gap-1.5">每字重複
+            <select id="listenRepeat" onchange="state.listenRepeat = parseInt(this.value, 10)" class="bg-sky-50 border border-sky-300 rounded-xl px-2 py-1 text-base text-sky-700 font-black">
+              <option value="1">1 次</option><option value="2">2 次</option><option value="3">3 次</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5"><input type="checkbox" id="listenShowZh" checked onchange="renderListen()"> 顯示中文</label>
+          <label class="flex items-center gap-1.5"><input type="checkbox" id="listenLoop" checked onchange="state.listenLoop = this.checked"> 循環播放</label>
+        </div>
+      </div>
+
+      <div class="bg-white border-4 border-sky-300 rounded-[2rem] p-5 shadow-xl text-center space-y-2">
+        <div id="listenEmoji" class="text-6xl">🌟</div>
+        <div id="listenEn" class="text-3xl sm:text-5xl font-black text-sky-700 tracking-wide break-words min-h-[3rem]">word</div>
+        <div id="listenZh" class="text-xl font-black text-amber-700 min-h-[1.75rem]">中文</div>
+        <div class="flex items-center justify-center gap-3 pt-2">
+          <button type="button" onclick="listenStep(-1)" class="btn-bounce px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-black border-2 border-slate-300">⏮️</button>
+          <button type="button" id="listenPlayBtn" onclick="toggleListenPlay()" class="btn-bounce px-8 py-3 rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 text-slate-900 font-black text-lg border-b-4 border-sky-600 shadow-md">▶️ 播放</button>
+          <button type="button" onclick="listenStep(1)" class="btn-bounce px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 font-black border-2 border-slate-300">⏭️</button>
+        </div>
+      </div>
+
+      <div class="bg-white/95 border-4 border-sky-100 rounded-3xl p-3 shadow-sm">
+        <div class="text-xs font-extrabold text-slate-500 px-1 pb-2">本範圍單字（點一下可單獨播放）</div>
+        <div id="listenWordList" class="max-h-64 overflow-y-auto space-y-1.5 relative"></div>
       </div>
     </section>
 
@@ -500,7 +572,7 @@
               </div>
 
               <div class="text-center my-auto space-y-2.5">
-                <div id="fcEnglishWord" class="text-4xl sm:text-6xl font-black text-slate-800 tracking-wide">cute</div>
+                <div id="fcEnglishWord" class="text-3xl sm:text-6xl font-black text-slate-800 tracking-wide break-words max-w-full">cute</div>
                 <button type="button" onclick="event.stopPropagation(); speakCurrentWord();" class="btn-bounce inline-flex items-center gap-2 bg-sky-100 hover:bg-sky-200 text-sky-700 font-extrabold px-5 py-2 rounded-full border-2 border-sky-300 text-sm sm:text-base shadow-sm">
                   <span class="text-lg">🔊</span> 聽發音
                 </button>
@@ -871,6 +943,16 @@
       matchCursor: 0,
       lastMatchFirstId: null,
 
+      // Listening Player State
+      listenList: [],
+      listenIndex: 0,
+      listenSpeed: 'slow',      // 'slow' | 'normal'
+      listenOrder: 'sequential',
+      listenRepeat: 1,
+      listenLoop: true,
+      listenPlaying: false,
+      listenToken: 0,
+
       // Match Game State
       matchRound: 1,
       matchPairsCount: 5,
@@ -1173,6 +1255,9 @@
       document.getElementById('setupView').classList.add('hidden');
       document.getElementById('studyAtlasView').classList.add('hidden');
       document.getElementById('matchGameView').classList.add('hidden');
+      document.getElementById('listenView').classList.add('hidden');
+      stopListen();
+      window.scrollTo(0, 0);
       document.getElementById('quizView').classList.add('hidden');
       document.getElementById('resultView').classList.add('hidden');
       hideFeedbackBanner();
@@ -1364,6 +1449,139 @@
         saveProgress();
         refreshStudyList(false);
       }
+    }
+
+    // ==========================================
+    // 6E. LISTENING PLAYER (單字聽力播放器)
+    // ==========================================
+    const LISTEN_RATE = { slow: 0.52, normal: 0.88 };
+    const LISTEN_GAP_MS = { slow: 1400, normal: 900 };
+
+    function startListenMode() {
+      initAudio();
+      const selectedWords = validateAndCountRange();
+      if (!selectedWords || selectedWords.length === 0) return;
+      state.activeRange = [...selectedWords];
+      buildListenList();
+
+      hideAllMainViews();
+      document.getElementById('listenView').classList.remove('hidden');
+      document.getElementById('headerHomeBtn').classList.remove('hidden');
+      updateListenButtons();
+      renderListen();
+    }
+
+    function buildListenList() {
+      state.listenList = state.listenOrder === 'random'
+        ? shuffleArray(state.activeRange)
+        : [...state.activeRange].sort((a, b) => a.id - b.id);
+      state.listenIndex = 0;
+    }
+
+    function setListenSpeed(speed) {
+      state.listenSpeed = speed;
+      updateListenButtons();
+      if (state.listenPlaying) playListenCurrent(); // restart current word at the new speed
+    }
+
+    function setListenOrder(order) {
+      if (state.listenOrder === order) return;
+      state.listenOrder = order;
+      const wasPlaying = state.listenPlaying;
+      stopListen();
+      buildListenList();
+      updateListenButtons();
+      renderListen();
+      if (wasPlaying) toggleListenPlay();
+    }
+
+    function updateListenButtons() {
+      const on = "btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2 bg-sky-500 text-white border-sky-600 shadow-sm";
+      const off = "btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2 bg-white text-sky-700 border-sky-200 hover:bg-sky-100";
+      document.getElementById('listenSlowBtn').className = state.listenSpeed === 'slow' ? on : off;
+      document.getElementById('listenNormalBtn').className = state.listenSpeed === 'normal' ? on : off;
+      document.getElementById('listenSeqBtn').className = state.listenOrder === 'sequential' ? on : off;
+      document.getElementById('listenRandBtn').className = state.listenOrder === 'random' ? on : off;
+    }
+
+    function renderListen() {
+      const list = state.listenList;
+      const item = list[state.listenIndex];
+      if (!item) return;
+      const showZh = document.getElementById('listenShowZh').checked;
+      document.getElementById('listenIdx').textContent = state.listenIndex + 1;
+      document.getElementById('listenTotal').textContent = list.length;
+      document.getElementById('listenEmoji').textContent = item.icon || '🌟';
+      document.getElementById('listenEn').textContent = item.en;
+      document.getElementById('listenZh').textContent = showZh ? item.zh : '・・・';
+
+      document.getElementById('listenWordList').innerHTML = list.map((w, i) => `
+        <button type="button" onclick="listenJump(${i})" class="w-full flex items-center justify-between px-3 py-1.5 rounded-xl border-2 text-left ${i === state.listenIndex ? 'bg-sky-100 border-sky-400' : 'bg-white border-slate-100 hover:bg-sky-50'}">
+          <span class="font-black text-slate-700"><span class="text-xs text-slate-400 mr-2">#${w.id}</span>${escapeHtml(w.en)}</span>
+          <span class="text-sm font-bold text-slate-500">${showZh ? escapeHtml(w.zh) : ''} 🔊</span>
+        </button>`).join('');
+      // Scroll only the list box itself (scrollIntoView would drag the whole page on mobile)
+      const box = document.getElementById('listenWordList');
+      const cur = box.querySelector('.bg-sky-100');
+      if (cur) box.scrollTop = cur.offsetTop - box.offsetTop - (box.clientHeight - cur.offsetHeight) / 2;
+    }
+
+    function stopListen() {
+      state.listenPlaying = false;
+      state.listenToken++;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      const btn = document.getElementById('listenPlayBtn');
+      if (btn) btn.innerHTML = '▶️ 播放';
+    }
+
+    function toggleListenPlay() {
+      initAudio();
+      if (state.listenPlaying) { stopListen(); return; }
+      state.listenPlaying = true;
+      document.getElementById('listenPlayBtn').innerHTML = '⏸️ 暫停';
+      playListenCurrent();
+    }
+
+    // Speak the current word (repeated N times), pause, then advance
+    function playListenCurrent() {
+      const token = ++state.listenToken;
+      const item = state.listenList[state.listenIndex];
+      if (!item) return;
+      const rate = LISTEN_RATE[state.listenSpeed];
+      const gap = LISTEN_GAP_MS[state.listenSpeed];
+      let remaining = state.listenRepeat;
+
+      const speakOnce = () => {
+        speakWord(item.en, rate, () => {
+          if (token !== state.listenToken) return; // cancelled / superseded
+          remaining--;
+          setTimeout(() => {
+            if (token !== state.listenToken) return;
+            if (remaining > 0) { speakOnce(); return; }
+            const atEnd = state.listenIndex >= state.listenList.length - 1;
+            if (atEnd && !state.listenLoop) { stopListen(); return; }
+            state.listenIndex = atEnd ? 0 : state.listenIndex + 1;
+            renderListen();
+            playListenCurrent();
+          }, gap);
+        });
+      };
+      speakOnce();
+    }
+
+    function listenStep(delta) {
+      const total = state.listenList.length;
+      state.listenIndex = (state.listenIndex + delta + total) % total;
+      renderListen();
+      if (state.listenPlaying) playListenCurrent();
+    }
+
+    // Tap a word in the list: play just that word once at the chosen speed
+    function listenJump(i) {
+      stopListen();
+      state.listenIndex = i;
+      renderListen();
+      speakWord(state.listenList[i].en, LISTEN_RATE[state.listenSpeed]);
     }
 
     // ==========================================
@@ -1662,15 +1880,18 @@
     // ==========================================
     // 4. SPEECH SYNTHESIS (PRONUNCIATION)
     // ==========================================
-    function speakWord(text) {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.88; // Slightly slower & clearer for elementary students
-        utterance.pitch = 1.05;
-        window.speechSynthesis.speak(utterance);
-      }
+    function speakWord(text, rate = 0.88, onEnd = null) {
+      if (!('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = rate;
+      utterance.pitch = 1.05;
+      const voices = window.speechSynthesis.getVoices();
+      const v = voices.find(x => x.lang === 'en-US') || voices.find(x => x.lang && x.lang.startsWith('en'));
+      if (v) utterance.voice = v;
+      if (onEnd) { utterance.onend = onEnd; utterance.onerror = onEnd; }
+      window.speechSynthesis.speak(utterance);
     }
 
     function speakCurrentWord() {
