@@ -31,6 +31,8 @@
       overflow-x: hidden;
     }
 
+    .border-3 { border-width: 3px; }
+    .border-b-3 { border-bottom-width: 3px; }
     /* Uniform, centered control layout (works with JS that swaps className) */
     .range-pill {
       display: flex;
@@ -561,7 +563,7 @@
 
       <!-- MODE A: FLASHCARD CONTAINER -->
       <div id="flashcardContainer" class="hidden space-y-4">
-        <div class="perspective-1000 w-full h-68 sm:h-80 cursor-pointer" onclick="flipCard()">
+        <div class="perspective-1000 w-full h-[17rem] sm:h-80 cursor-pointer" onclick="flipCard()">
           <div id="flashcardInner" class="relative w-full h-full transform-style-3d">
             
             <!-- Card Front (English) -->
@@ -2279,7 +2281,7 @@
           input.autocapitalize = 'off';
           input.spellcheck = false;
           input.placeholder = "_";
-          input.className = "letter-blank-input cloze-input w-11 h-14 sm:w-13 sm:h-16 text-center text-2xl sm:text-3xl font-black text-purple-700 bg-purple-50 border-b-4 border-t-2 border-x-2 border-purple-400 focus:border-purple-600 focus:bg-white rounded-2xl focus:outline-none placeholder-purple-300";
+          input.className = "letter-blank-input cloze-input w-11 h-14 sm:w-[3.25rem] sm:h-16 text-center text-2xl sm:text-3xl font-black text-purple-700 bg-purple-50 border-b-4 border-t-2 border-x-2 border-purple-400 focus:border-purple-600 focus:bg-white rounded-2xl focus:outline-none placeholder-purple-300";
 
           // Auto-advance on input
           input.addEventListener('input', (e) => {
@@ -2309,7 +2311,7 @@
           // Revealed static letter tile
           const tile = document.createElement('div');
           tile.textContent = ch;
-          tile.className = "w-11 h-14 sm:w-13 sm:h-16 flex items-center justify-center text-2xl sm:text-3xl font-black text-slate-700 bg-amber-50 border-2 border-amber-200 rounded-2xl select-none shadow-xs";
+          tile.className = "w-11 h-14 sm:w-[3.25rem] sm:h-16 flex items-center justify-center text-2xl sm:text-3xl font-black text-slate-700 bg-amber-50 border-2 border-amber-200 rounded-2xl select-none shadow-xs";
           container.appendChild(tile);
         }
       });
