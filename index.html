@@ -31,6 +31,13 @@
       overflow-x: hidden;
     }
 
+    .mini-key {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .mini-key:active { transform: translateY(2px); border-bottom-width: 2px; }
     .border-3 { border-width: 3px; }
     .border-b-3 { border-bottom-width: 3px; }
     /* Uniform, centered control layout (works with JS that swaps className) */
@@ -745,6 +752,16 @@
             <p class="text-center text-xs font-bold text-slate-400 mt-2">💡 填入底線空格的字母，輸入後會自動跳下一格喔！</p>
           </div>
           
+          <!-- Mobile mini keyboard -->
+          <div id="miniKeyboard" class="hidden bg-purple-50 border-2 border-purple-200 rounded-2xl p-1.5 space-y-1.5">
+            <div class="flex gap-1 justify-center" data-row="qwertyuiop"></div>
+            <div class="flex gap-1 justify-center px-3" data-row="asdfghjkl"></div>
+            <div class="flex gap-1 justify-center" data-row="zxcvbnm⌫"></div>
+          </div>
+          <div id="kbToggleRow" class="hidden text-center">
+            <button type="button" id="kbToggleBtn" onclick="toggleMiniKb()" class="text-xs font-extrabold text-purple-600 underline underline-offset-2 py-1">⌨️ 改用手機系統鍵盤</button>
+          </div>
+
           <button type="button" onclick="checkSpellingAnswer()" class="btn-bounce w-full py-3.5 sm:py-4 rounded-3xl bg-purple-500 hover:bg-purple-600 text-white font-black text-lg sm:text-xl border-b-4 border-purple-700 shadow-md">
             ✨ 送出答案 (Enter)
           </button>
@@ -1033,6 +1050,7 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
       matchPool: [],            // shuffled words of the range for the match game
       matchCursor: 0,
       lastMatchFirstId: null,
+      miniKb: true,             // use the on-screen mini keyboard on phone-sized windows
 
       // Listening Player State
       listenList: [],
@@ -1057,6 +1075,7 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
       fileLoop: true,
       filePlaying: false,
       fileToken: 0,
+      fileEngine: 'media',      // 'media' (<audio>) or 'webaudio' (fallback when the page blocks media sources)
 
       // Match Game State
       matchRound: 1,
@@ -1723,7 +1742,7 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
         const m = f.name.match(/(\d+)\s*[-~～]\s*(\d+)/) || f.name.match(/(\d+)/);
         const start = m ? parseInt(m[1], 10) : null;
         const end = m && m[2] ? parseInt(m[2], 10) : start;
-        return { num: start, end, name: f.name, url: URL.createObjectURL(f) };
+        return { num: start, end, name: f.name, url: URL.createObjectURL(f), file: f };
       });
       input.value = ''; // allow picking the same files again
       mergeFileClips(true);
@@ -1763,6 +1782,10 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
     }
 
     function onFileSeek(v) {
+      if (state.fileEngine === 'webaudio') {
+        if (waBuf && waSrc) waStart(waBuf, waBuf.duration * (v / 1000), waOnEnded);
+        return;
+      }
       if (clipAudio.duration && isFinite(clipAudio.duration)) clipAudio.currentTime = clipAudio.duration * (v / 1000);
     }
 
@@ -1804,6 +1827,7 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
       state.fileSpeed = speed;
       updateFileButtons();
       clipAudio.playbackRate = FILE_RATE[speed];
+      if (state.fileEngine === 'webaudio' && state.filePlaying) playFileCurrent(); // re-render at new speed
     }
 
     function setFileOrder(order) {
@@ -1850,6 +1874,7 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
     }
 
     function stopFileClips() {
+      waStop();
       state.filePlaying = false;
       state.fileToken++;
       try { clipAudio.pause(); clipAudio.onended = null; clipAudio.onerror = null; } catch (e) {}
@@ -1858,6 +1883,7 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
     }
 
     function toggleFilePlay() {
+      getACtx(); // create/resume inside the click so the fallback is allowed to play
       if (state.filePlaying) { stopFileClips(); return; }
       if (state.filePlayList.length === 0) {
         document.getElementById('fileCountMsg').textContent = '請先選擇音檔，或調整編號範圍';
@@ -1902,12 +1928,37 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
         playFileCurrent();
       };
 
+      const playOnceWA = async () => {
+        const msg = document.getElementById('fileCountMsg');
+        try {
+          if (state.fileSpeed === 'slow' && !waCache.has(clip.name + '|slow')) msg.textContent = '正在準備慢速音檔…（約數秒）';
+          const buf = await waGetBuffer(clip, state.fileSpeed);
+          if (token !== state.fileToken) return;
+          msg.textContent = '（相容模式播放中）';
+          waStart(buf, 0, () => {
+            if (token !== state.fileToken) return;
+            remaining--;
+            setTimeout(() => {
+              if (token !== state.fileToken) return;
+              if (remaining > 0) playOnceWA(); else advance();
+            }, gap);
+          });
+        } catch (err) {
+          if (token !== state.fileToken) return;
+          reportFileError(err);
+          stopFileClips();
+        }
+      };
+
       const playOnce = (useData) => {
+        if (state.fileEngine === 'webaudio') { playOnceWA(); return; }
         let failed = false;
         const fail = (err) => {
           if (failed || token !== state.fileToken) return;
           failed = true;
           if (!useData && clip.b64 && !(err && err.name === 'NotAllowedError')) { playOnce(true); return; }
+          if (err && err.name === 'NotAllowedError') { reportFileError(err); stopFileClips(); return; }
+          if (getACtx()) { state.fileEngine = 'webaudio'; playOnceWA(); return; } // page blocks <audio> sources
           reportFileError(err);
           stopFileClips();
         };
@@ -1940,14 +1991,24 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
       stopFileClips();
       state.fileIndex = i;
       renderFileList();
+      getACtx();
       const token = ++state.fileToken;
       const clip = state.filePlayList[i];
+      const jumpWA = async () => {
+        try {
+          const buf = await waGetBuffer(clip, state.fileSpeed);
+          if (token !== state.fileToken) return;
+          waStart(buf, 0, null);
+        } catch (err) { reportFileError(err); }
+      };
+      if (state.fileEngine === 'webaudio') { jumpWA(); return; }
       const attempt = (useData) => {
         let failed = false;
         const fail = (err) => {
           if (failed || token !== state.fileToken) return;
           failed = true;
           if (!useData && clip.b64 && !(err && err.name === 'NotAllowedError')) { attempt(true); return; }
+          if (!(err && err.name === 'NotAllowedError') && getACtx()) { state.fileEngine = 'webaudio'; jumpWA(); return; }
           reportFileError(err);
         };
         clipAudio.onended = null;
@@ -1957,6 +2018,230 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
         if (pr && pr.catch) pr.catch(fail);
       };
       attempt(false);
+    }
+
+    // ==========================================
+    // 6G. WEB AUDIO FALLBACK (for pages that block <audio> sources)
+    // ==========================================
+    let actx = null;
+    const waCache = new Map();   // "name|speed" -> AudioBuffer
+    let waSrc = null, waTimer = null, waStartedAt = 0, waOffset = 0, waBuf = null, waOnEnded = null, waToken = 0;
+
+    function getACtx() {
+      if (!actx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        actx = new C();
+      }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    }
+
+    // WSOLA time-stretch: slows speech down WITHOUT lowering the pitch.
+    // factor > 1 means longer output (e.g. 1.43 for 0.7x speed).
+    async function wsolaPositions(x, factor) {
+      const N = 2048, Hs = N / 2, Ha = Hs / factor, delta = 384, D = 8, step = 2;
+      const positions = [0];
+      let prev = 0;
+      const maxPos = x.length - N - 1;
+      const refLen = Math.floor(Hs / D);
+      const ref = new Float32Array(refLen);
+      for (let k = 1; ; k++) {
+        const ideal = Math.round(k * Ha);
+        if (ideal > maxPos) break;
+        const refStart = prev + Hs;
+        for (let i = 0; i < refLen; i++) ref[i] = x[refStart + i * D] || 0;
+        let best = ideal, bestScore = -Infinity;
+        const lo = Math.max(0, ideal - delta), hi = Math.min(maxPos, ideal + delta);
+        for (let pos = lo; pos <= hi; pos += step) {
+          let c = 0, e = 1e-9;
+          for (let i = 0; i < refLen; i++) {
+            const v = x[pos + i * D];
+            c += ref[i] * v; e += v * v;
+          }
+          const sc = c / Math.sqrt(e);
+          if (sc > bestScore) { bestScore = sc; best = pos; }
+        }
+        positions.push(best);
+        prev = best;
+        if (k % 400 === 0) await new Promise(r => setTimeout(r, 0)); // keep the page responsive
+      }
+      return positions;
+    }
+
+    function olaSynth(channels, positions, factor) {
+      const N = 2048, Hs = N / 2;
+      const outLen = (positions.length - 1) * Hs + N;
+      const win = new Float32Array(N);
+      for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+      return channels.map(ch => {
+        const out = new Float32Array(outLen);
+        for (let f = 0; f < positions.length; f++) {
+          const p = positions[f], o = f * Hs;
+          for (let i = 0; i < N; i++) out[o + i] += ch[p + i] * win[i];
+        }
+        return out;
+      });
+    }
+
+    async function waStretch(buf, factor) {
+      const chs = [];
+      for (let c = 0; c < buf.numberOfChannels; c++) chs.push(buf.getChannelData(c));
+      const positions = await wsolaPositions(chs[0], factor);
+      const outs = olaSynth(chs, positions, factor);
+      const ctx = getACtx();
+      const nb = ctx.createBuffer(outs.length, outs[0].length, buf.sampleRate);
+      outs.forEach((d, c) => nb.copyToChannel(d, c));
+      return nb;
+    }
+
+    async function waGetBuffer(clip, speed) {
+      const key = clip.name + '|' + speed;
+      if (waCache.has(key)) return waCache.get(key);
+      const ctx = getACtx();
+      if (!ctx) throw { name: 'NoWebAudio' };
+      let base = waCache.get(clip.name + '|normal');
+      if (!base) {
+        let ab;
+        if (clip.b64) {
+          const bin = atob(clip.b64);
+          const u = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          ab = u.buffer;
+        } else if (clip.file) {
+          ab = await clip.file.arrayBuffer();
+        } else {
+          throw { name: 'NoAudioData' };
+        }
+        base = await new Promise((res, rej) => {
+          const p = ctx.decodeAudioData(ab, res, rej);
+          if (p && p.catch) p.catch(rej);
+        });
+        waCache.set(clip.name + '|normal', base);
+      }
+      if (speed === 'normal') return base;
+      const stretched = await waStretch(base, 1 / FILE_RATE[speed]);
+      waCache.set(key, stretched);
+      return stretched;
+    }
+
+    function waStop() {
+      waToken++;
+      if (waTimer) { clearInterval(waTimer); waTimer = null; }
+      if (waSrc) {
+        try { waSrc.onended = null; waSrc.stop(); } catch (e) {}
+        waSrc = null;
+      }
+    }
+
+    function waUpdateUI() {
+      if (!waBuf || !actx) return;
+      const t = Math.min(waBuf.duration, waOffset + (actx.currentTime - waStartedAt));
+      document.getElementById('fileTimeNow').textContent = fmtTime(t);
+      document.getElementById('fileTimeTotal').textContent = fmtTime(waBuf.duration);
+      document.getElementById('fileSeek').value = Math.round((t / waBuf.duration) * 1000);
+    }
+
+    function waStart(buf, offset, onEnded) {
+      waStop();
+      const ctx = getACtx();
+      const myToken = waToken;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.onended = () => { if (myToken === waToken && waSrc === src) { waSrc = null; if (waTimer) { clearInterval(waTimer); waTimer = null; } onEnded && onEnded(); } };
+      waSrc = src; waBuf = buf; waOffset = offset; waOnEnded = onEnded; waStartedAt = ctx.currentTime;
+      src.start(0, offset);
+      waTimer = setInterval(waUpdateUI, 250);
+      waUpdateUI();
+    }
+
+    // ==========================================
+    // 6H. MOBILE MINI KEYBOARD (spelling quiz)
+    // ==========================================
+    const kbMQ = window.matchMedia ? window.matchMedia('(max-width: 639px)') : { matches: false };
+
+    function miniKbActive() { return kbMQ.matches && state.miniKb; }
+
+    function applyMiniKbState() {
+      const active = miniKbActive();
+      const kb = document.getElementById('miniKeyboard');
+      const row = document.getElementById('kbToggleRow');
+      if (!kb || !row) return;
+      kb.classList.toggle('hidden', !active);
+      row.classList.toggle('hidden', !kbMQ.matches);
+      document.getElementById('kbToggleBtn').textContent = state.miniKb ? '⌨️ 改用手機系統鍵盤' : '🔤 改用內建小鍵盤';
+      // inputmode="none" keeps the phone's own keyboard from popping up over the mini keyboard
+      const els = [document.getElementById('spellingInput'), ...document.querySelectorAll('.cloze-input')];
+      els.forEach(el => {
+        if (!el) return;
+        if (active) el.setAttribute('inputmode', 'none'); else el.removeAttribute('inputmode');
+      });
+    }
+
+    function toggleMiniKb() {
+      state.miniKb = !state.miniKb;
+      try { localStorage.setItem('vocab_adventure_mini_kb', state.miniKb ? 'on' : 'off'); } catch (e) {}
+      applyMiniKbState();
+      const target = state.spellingSubMode === 'full'
+        ? document.getElementById('spellingInput')
+        : (document.querySelector('.cloze-input') || null);
+      if (target) { target.blur(); setTimeout(() => target.focus(), 50); }
+    }
+
+    function kbPress(key) {
+      if (state.spellingAnswered) return;
+      if (state.spellingSubMode === 'full') {
+        const el = document.getElementById('spellingInput');
+        if (el.disabled) return;
+        if (key === 'BACK') el.value = el.value.slice(0, -1);
+        else el.value += key.toLowerCase();
+        el.focus();
+        return;
+      }
+      const inputs = Array.from(document.querySelectorAll('.cloze-input'));
+      if (!inputs.length) return;
+      const cur = inputs.includes(document.activeElement)
+        ? document.activeElement
+        : (inputs.find(i => !i.value) || inputs[0]);
+      const idx = parseInt(cur.dataset.index, 10);
+      if (key === 'BACK') {
+        if (cur.value) { cur.value = ''; cur.focus(); }
+        else {
+          const prevs = inputs.filter(i => parseInt(i.dataset.index, 10) < idx);
+          if (prevs.length) { const pv = prevs[prevs.length - 1]; pv.value = ''; pv.focus(); }
+        }
+        return;
+      }
+      cur.value = key.toLowerCase();
+      const next = inputs.find(i => parseInt(i.dataset.index, 10) > idx);
+      (next || cur).focus();
+    }
+
+    function buildMiniKeyboard() {
+      document.querySelectorAll('#miniKeyboard [data-row]').forEach(row => {
+        const keys = row.dataset.row.indexOf('⌫') >= 0 ? ['z','x','c','v','b','n','m','BACK'] : row.dataset.row.split('');
+        keys.forEach(k => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.tabIndex = -1;
+          b.className = 'mini-key h-11 rounded-xl bg-white border-b-4 border-purple-300 text-lg font-black text-purple-800 ' +
+            (k === 'BACK' ? 'flex-[1.7] bg-rose-50 text-rose-600 border-rose-300' : 'flex-1');
+          b.textContent = k === 'BACK' ? '⌫' : k.toUpperCase();
+          // pointerdown + preventDefault: the key works instantly and the input keeps focus
+          b.addEventListener('pointerdown', e => { e.preventDefault(); kbPress(k); });
+          b.addEventListener('click', e => e.preventDefault());
+          row.appendChild(b);
+        });
+      });
+    }
+
+    function initMiniKeyboard() {
+      try { if (localStorage.getItem('vocab_adventure_mini_kb') === 'off') state.miniKb = false; } catch (e) {}
+      buildMiniKeyboard();
+      applyMiniKbState();
+      if (kbMQ.addEventListener) kbMQ.addEventListener('change', applyMiniKbState);
+      else if (kbMQ.addListener) kbMQ.addListener(applyMiniKbState);
     }
 
     // ==========================================
@@ -2623,6 +2908,7 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
         const inputEl = document.getElementById('spellingInput');
         inputEl.value = "";
         inputEl.disabled = false;
+        applyMiniKbState();
         setTimeout(() => inputEl.focus(), 100);
       } else {
         qClozeBtn.className = "px-2.5 py-1 rounded-xl bg-purple-600 text-white transition-all";
@@ -2688,6 +2974,8 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
           container.appendChild(tile);
         }
       });
+
+      applyMiniKbState();
 
       // Focus the first blank input
       const firstBlank = container.querySelector('.cloze-input');
@@ -2998,6 +3286,7 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
     window.addEventListener('DOMContentLoaded', () => {
       loadProgress();
       initBuiltinAudio();
+      initMiniKeyboard();
       populateModalWordList();
       validateAndCountRange();
     });
