@@ -276,6 +276,15 @@
                 <div class="text-xs font-bold text-slate-600 mt-0.5">依選取範圍連續播放單字發音，可選慢速／正常速、重複次數！</div>
               </div>
             </button>
+
+            <!-- Study Mode 4: A-Z Phonics -->
+            <button type="button" onclick="startPhonics()" class="btn-bounce sm:col-span-2 p-4 rounded-3xl text-left border-3 border-pink-400 bg-gradient-to-br from-pink-50 to-amber-50 hover:from-pink-100 hover:to-amber-100 shadow-sm flex items-center gap-3.5 group">
+              <span class="text-4xl bg-pink-100 group-hover:scale-110 transition-transform p-2.5 rounded-2xl">🔤</span>
+              <div>
+                <div class="font-black text-lg text-pink-800">A–Z 自然發音</div>
+                <div class="text-xs font-bold text-slate-600 mt-0.5">26 個字母的發音與圖片單字，可聽可玩，還有「看圖選字母」小測驗！</div>
+              </div>
+            </button>
           </div>
         </div>
       </div>
@@ -439,6 +448,35 @@
         <button type="button" onclick="startMatchGame()" class="btn-bounce inline-flex items-center gap-2 bg-pink-500 hover:bg-pink-600 text-white font-black px-6 py-3 rounded-full border-b-4 border-pink-700 shadow-md text-sm sm:text-base">
           <span>🎈</span> 背得差不多了？來玩「單字消消樂」挑戰！
         </button>
+      </div>
+    </section>
+
+    <!-- ==================== 1E. A-Z PHONICS VIEW ==================== -->
+    <section id="phonicsView" class="hidden space-y-4 animate-pop">
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl">
+        <button type="button" id="phTabChart" onclick="phTab('chart')" class="btn-bounce py-2.5 rounded-xl font-extrabold text-sm">📋 字母發音表</button>
+        <button type="button" id="phTabQuiz" onclick="phTab('quiz')" class="btn-bounce py-2.5 rounded-xl font-extrabold text-sm">🎯 看圖選字母</button>
+      </div>
+
+      <!-- Chart pane -->
+      <div id="phChartPane" class="space-y-3">
+        <div class="bg-white/95 border-4 border-pink-200 rounded-3xl p-4 shadow-sm space-y-3">
+          <div class="font-black text-pink-800 text-base">🔤 A–Z Phonics 自然發音</div>
+          <p class="text-xs sm:text-sm font-bold text-slate-500 leading-relaxed">
+            <span class="text-amber-700">黃色</span>是母音 a, e, i, o, u，這裡練習的是短母音。qu 常發 /kw/；x 在 box 的字尾發 /ks/。點一下卡片，會依序唸「字母 → 單字 → 單字」。
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="phSlowBtn" onclick="phSetSpeed('slow')" class="btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2">🐢 慢速</button>
+            <button type="button" id="phNormalBtn" onclick="phSetSpeed('normal')" class="btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2">🐇 正常速</button>
+          </div>
+          <button type="button" id="phPlayAllBtn" onclick="phPlayAll()" class="btn-bounce w-full py-3 rounded-3xl bg-gradient-to-r from-pink-400 to-amber-400 text-white font-black text-base border-b-4 border-pink-600 shadow-md">▶️ 從頭連續播放 A–Z</button>
+        </div>
+        <div id="phGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Quiz pane -->
+      <div id="phQuizPane" class="hidden">
+        <div id="phQuizBox" class="bg-white border-4 border-pink-300 rounded-[2rem] p-5 shadow-xl text-center space-y-3"></div>
       </div>
     </section>
 
@@ -1380,7 +1418,9 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
       document.getElementById('studyAtlasView').classList.add('hidden');
       document.getElementById('matchGameView').classList.add('hidden');
       document.getElementById('listenView').classList.add('hidden');
+      document.getElementById('phonicsView').classList.add('hidden');
       stopListen();
+      stopPhonics();
       window.scrollTo(0, 0);
       document.getElementById('quizView').classList.add('hidden');
       document.getElementById('resultView').classList.add('hidden');
@@ -2242,6 +2282,208 @@ const BUILTIN_AUDIO=[{"start":301,"end":310,"name":"301-310.m4a","b64":"AAAAHGZ0
       applyMiniKbState();
       if (kbMQ.addEventListener) kbMQ.addEventListener('change', applyMiniKbState);
       else if (kbMQ.addListener) kbMQ.addListener(applyMiniKbState);
+    }
+
+    // ==========================================
+    // 6I. A-Z PHONICS (自然發音)
+    // ==========================================
+    const PHONICS = [
+      { l: 'A', ipa: '/æ/',  en: 'apple',    zh: '蘋果',   icon: '🍎', vowel: true },
+      { l: 'B', ipa: '/b/',  en: 'ball',     zh: '球',     icon: '⚽' },
+      { l: 'C', ipa: '/k/',  en: 'cat',      zh: '貓',     icon: '🐱' },
+      { l: 'D', ipa: '/d/',  en: 'dog',      zh: '狗',     icon: '🐶' },
+      { l: 'E', ipa: '/ɛ/',  en: 'egg',      zh: '蛋',     icon: '🥚', vowel: true },
+      { l: 'F', ipa: '/f/',  en: 'fish',     zh: '魚',     icon: '🐟' },
+      { l: 'G', ipa: '/g/',  en: 'goat',     zh: '山羊',   icon: '🐐' },
+      { l: 'H', ipa: '/h/',  en: 'hat',      zh: '帽子',   icon: '🎩' },
+      { l: 'I', ipa: '/ɪ/',  en: 'insect',   zh: '昆蟲',   icon: '🐛', vowel: true },
+      { l: 'J', ipa: '/dʒ/', en: 'juice',    zh: '果汁',   icon: '🧃' },
+      { l: 'K', ipa: '/k/',  en: 'key',      zh: '鑰匙',   icon: '🔑' },
+      { l: 'L', ipa: '/l/',  en: 'lion',     zh: '獅子',   icon: '🦁' },
+      { l: 'M', ipa: '/m/',  en: 'moon',     zh: '月亮',   icon: '🌙' },
+      { l: 'N', ipa: '/n/',  en: 'nose',     zh: '鼻子',   icon: '👃' },
+      { l: 'O', ipa: '/ɑ/',  en: 'octopus',  zh: '章魚',   icon: '🐙', vowel: true },
+      { l: 'P', ipa: '/p/',  en: 'pig',      zh: '豬',     icon: '🐷' },
+      { l: 'Q', ipa: '/kw/', en: 'queen',    zh: '皇后',   icon: '👸' },
+      { l: 'R', ipa: '/r/',  en: 'rabbit',   zh: '兔子',   icon: '🐰' },
+      { l: 'S', ipa: '/s/',  en: 'sun',      zh: '太陽',   icon: '☀️' },
+      { l: 'T', ipa: '/t/',  en: 'tiger',    zh: '老虎',   icon: '🐯' },
+      { l: 'U', ipa: '/ʌ/',  en: 'umbrella', zh: '雨傘',   icon: '☂️', vowel: true },
+      { l: 'V', ipa: '/v/',  en: 'van',      zh: '廂型車', icon: '🚐' },
+      { l: 'W', ipa: '/w/',  en: 'whale',    zh: '鯨魚',   icon: '🐳' },
+      { l: 'X', ipa: '/ks/', en: 'box',      zh: '盒子',   icon: '📦' },
+      { l: 'Y', ipa: '/j/',  en: 'yo-yo',    zh: '溜溜球', icon: '🪀' },
+      { l: 'Z', ipa: '/z/',  en: 'zebra',    zh: '斑馬',   icon: '🦓' }
+    ];
+    const PH_RATE = { slow: 0.52, normal: 0.88 };
+    const PH = { tab: 'chart', speed: 'slow', playing: false, token: 0, idx: -1, quiz: null };
+
+    function startPhonics() {
+      initAudio();
+      hideAllMainViews();
+      document.getElementById('phonicsView').classList.remove('hidden');
+      document.getElementById('headerHomeBtn').classList.remove('hidden');
+      renderPhonicsGrid();
+      phUpdateButtons();
+      phTab('chart');
+    }
+
+    function phTab(tab) {
+      stopPhonics();
+      PH.tab = tab;
+      document.getElementById('phChartPane').classList.toggle('hidden', tab !== 'chart');
+      document.getElementById('phQuizPane').classList.toggle('hidden', tab !== 'quiz');
+      const on = "btn-bounce py-2.5 rounded-xl font-extrabold text-sm bg-white text-pink-700 shadow-sm";
+      const off = "btn-bounce py-2.5 rounded-xl font-extrabold text-sm text-slate-500 hover:bg-white/60";
+      document.getElementById('phTabChart').className = tab === 'chart' ? on : off;
+      document.getElementById('phTabQuiz').className = tab === 'quiz' ? on : off;
+      if (tab === 'quiz') phQuizStart();
+    }
+
+    function phUpdateButtons() {
+      const on = "btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2 bg-pink-500 text-white border-pink-600 shadow-sm";
+      const off = "btn-bounce py-2 rounded-2xl font-extrabold text-sm border-2 bg-white text-pink-700 border-pink-200 hover:bg-pink-50";
+      document.getElementById('phSlowBtn').className = PH.speed === 'slow' ? on : off;
+      document.getElementById('phNormalBtn').className = PH.speed === 'normal' ? on : off;
+    }
+
+    function phSetSpeed(speed) { PH.speed = speed; phUpdateButtons(); }
+
+    function renderPhonicsGrid() {
+      document.getElementById('phGrid').innerHTML = PHONICS.map((it, i) => `
+        <button type="button" id="phCard-${i}" onclick="phTap(${i})" class="btn-bounce rounded-3xl border-3 p-2.5 text-center flex flex-col items-center gap-0.5 ${it.vowel ? 'bg-amber-50 border-amber-300' : 'bg-white border-pink-200'}">
+          <div class="text-2xl font-black ${it.vowel ? 'text-amber-700' : 'text-pink-700'}">${it.l}${it.l.toLowerCase()}</div>
+          <div class="text-sm font-black text-slate-500">${it.ipa}</div>
+          <div class="text-4xl leading-tight">${it.icon}</div>
+          <div class="font-black text-slate-800 text-base">${it.en}</div>
+          <div class="text-xs font-bold text-slate-500">${it.zh}</div>
+        </button>`).join('');
+    }
+
+    function phHighlight() {
+      PHONICS.forEach((_, i) => {
+        const el = document.getElementById('phCard-' + i);
+        if (!el) return;
+        el.classList.toggle('ring-4', i === PH.idx);
+        el.classList.toggle('ring-pink-400', i === PH.idx);
+      });
+    }
+
+    function stopPhonics() {
+      PH.playing = false;
+      PH.token++;
+      PH.idx = -1;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      const btn = document.getElementById('phPlayAllBtn');
+      if (btn) btn.textContent = '▶️ 從頭連續播放 A–Z';
+      phHighlight();
+    }
+
+    // Say: letter name -> word -> word, then optionally continue with the next letter
+    function phSpeakSequence(i, token, chain) {
+      PH.idx = i;
+      phHighlight();
+      const it = PHONICS[i];
+      const rate = PH_RATE[PH.speed];
+      const gap = PH.speed === 'slow' ? 900 : 600;
+      const parts = [[it.l, 0.8], [it.en, rate], [it.en, rate]];
+      let k = 0;
+      const go = () => {
+        if (token !== PH.token) return;
+        if (k >= parts.length) {
+          if (!chain) { PH.idx = -1; phHighlight(); return; }
+          setTimeout(() => {
+            if (token !== PH.token) return;
+            const nx = i + 1;
+            if (nx >= PHONICS.length) { stopPhonics(); return; }
+            phSpeakSequence(nx, token, true);
+          }, gap);
+          return;
+        }
+        const [text, r] = parts[k++];
+        speakWord(text, r, () => {
+          if (token !== PH.token) return;
+          setTimeout(go, 350);
+        });
+      };
+      go();
+    }
+
+    function phTap(i) {
+      initAudio();
+      stopPhonics();
+      PH.token++;
+      phSpeakSequence(i, PH.token, false);
+    }
+
+    function phPlayAll() {
+      initAudio();
+      if (PH.playing) { stopPhonics(); return; }
+      stopPhonics();
+      PH.playing = true;
+      document.getElementById('phPlayAllBtn').textContent = '⏸️ 停止播放';
+      phSpeakSequence(0, PH.token, true);
+    }
+
+    // ---------- Quiz: see the picture, pick the starting letter ----------
+    function phQuizStart() {
+      PH.quiz = { list: shuffleArray(PHONICS.map((_, i) => i)).slice(0, 10), i: 0, score: 0, answered: false, choices: [] };
+      phQuizRender();
+    }
+
+    function phQuizRender() {
+      const q = PH.quiz, box = document.getElementById('phQuizBox');
+      if (q.i >= q.list.length) {
+        const bonus = q.score === q.list.length ? 3 : 0;
+        const stars = q.score + bonus;
+        awardStars(stars);
+        if (q.score >= 8) triggerCuteCelebration();
+        box.innerHTML = `
+          <div class="text-5xl">${q.score === q.list.length ? '🏆' : q.score >= 7 ? '🎉' : '💪'}</div>
+          <div class="text-2xl font-black text-pink-700">答對 ${q.score} / ${q.list.length} 題</div>
+          <div class="text-sm font-extrabold text-amber-700">獲得 ⭐ ${stars} 顆星星${bonus ? '（全對加碼 +3！）' : ''}</div>
+          <button type="button" onclick="phQuizStart()" class="btn-bounce w-full py-3 rounded-3xl bg-pink-500 hover:bg-pink-600 text-white font-black text-lg border-b-4 border-pink-700">🔄 再玩一次</button>`;
+        return;
+      }
+      const it = PHONICS[q.list[q.i]];
+      // 3 wrong letters + the right one, shuffled
+      const others = shuffleArray(PHONICS.filter(p => p.l !== it.l)).slice(0, 3);
+      q.choices = shuffleArray([it, ...others]);
+      q.answered = false;
+      const isBox = it.en === 'box';
+      box.innerHTML = `
+        <div class="text-sm font-black text-slate-400">第 ${q.i + 1} / ${q.list.length} 題　⭐ 答對 ${q.score}</div>
+        <div class="text-7xl">${it.icon}</div>
+        <button type="button" onclick="speakWord('${it.en}', 0.88)" class="btn-bounce px-5 py-2 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-800 font-black border-2 border-sky-300">🔊 聽單字</button>
+        <div class="text-base sm:text-lg font-black text-slate-700">${isBox ? '這個單字的「字尾」發 /ks/，是哪個字母？' : '這個單字是用哪個字母開頭？'}</div>
+        <div class="grid grid-cols-2 gap-2" id="phChoices">
+          ${q.choices.map((c, k) => `<button type="button" onclick="phQuizAnswer(${k})" class="btn-bounce py-3 rounded-2xl bg-white hover:bg-pink-50 border-2 border-pink-200 text-2xl font-black text-pink-700">${c.l}${c.l.toLowerCase()}</button>`).join('')}
+        </div>
+        <div id="phQuizFeedback" class="min-h-[3rem] text-base font-black"></div>`;
+      speakWord(it.en, 0.88);
+    }
+
+    function phQuizAnswer(k) {
+      const q = PH.quiz;
+      if (q.answered) return;
+      q.answered = true;
+      const it = PHONICS[q.list[q.i]];
+      const chosen = q.choices[k];
+      const ok = chosen.l === it.l;
+      const btns = document.querySelectorAll('#phChoices button');
+      btns.forEach((b, idx) => {
+        b.disabled = true;
+        if (q.choices[idx].l === it.l) b.className = "py-3 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-2xl font-black text-emerald-700";
+        else if (idx === k) b.className = "py-3 rounded-2xl bg-rose-100 border-2 border-rose-300 text-2xl font-black text-rose-600";
+        else b.className = "py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-2xl font-black text-slate-400";
+      });
+      const fb = document.getElementById('phQuizFeedback');
+      if (ok) { q.score++; playCorrectSound(); }
+      else playWrongSound();
+      const last = q.i >= q.list.length - 1;
+      fb.innerHTML = `
+        <div class="${ok ? 'text-emerald-600' : 'text-rose-600'}">${ok ? '✅ 答對了！' : '❌ 差一點點！'} ${it.l}${it.l.toLowerCase()} ${it.ipa} — ${it.en}（${it.zh}）</div>
+        <button type="button" onclick="PH.quiz.i++;phQuizRender()" class="btn-bounce mt-2 w-full py-3 rounded-3xl bg-sky-500 hover:bg-sky-600 text-white font-black border-b-4 border-sky-700">${last ? '🏆 查看成績' : '➡️ 下一題'}</button>`;
     }
 
     // ==========================================
