@@ -9,7 +9,7 @@
   <!-- Google Fonts: Fredoka, Nunito & Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <!-- Canvas Confetti for celebratory bursts -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
@@ -20,7 +20,7 @@
       text-size-adjust: 100%;
     }
     body {
-      font-family: 'Fredoka', 'Nunito', 'Noto Sans TC', sans-serif;
+      font-family: 'Andika', 'Nunito', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
       background-color: #FFFDF7;
       background-image: 
         radial-gradient(#FDE68A 2px, transparent 2px),
@@ -31,6 +31,16 @@
       overflow-x: hidden;
     }
 
+    /* Clear English letters on phones: distinct I/l, single-story a/g, real IPA glyphs */
+    #studyEnglishWord, #fcEnglishWord, #listenEn, .en-clear {
+      font-family: 'Andika', 'Nunito', Arial, sans-serif;
+      letter-spacing: 0.04em;
+    }
+    .ipa {
+      font-family: 'Andika', 'Noto Sans', 'Charis SIL', 'Segoe UI', 'DejaVu Sans', Arial, sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
     .mini-key {
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
@@ -163,7 +173,7 @@
         <div class="flex items-center gap-2 text-xs font-bold text-slate-500 mt-0.5">
           <span class="text-amber-600 font-black">⭐ <span id="totalStarsDisplay">0</span> 顆星</span>
           <span>•</span>
-          <span>學會 <span id="masteredTotalDisplay" class="text-emerald-600 font-black">0</span>/87</span>
+          <span>學會 <span id="masteredTotalDisplay" class="text-emerald-600 font-black">0</span>/<span id="masteredDenomDisplay">87</span></span>
         </div>
       </div>
     </div>
@@ -199,6 +209,14 @@
 
       <!-- Shared Step 1: Select Range -->
       <div class="bg-sky-50/70 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 space-y-3">
+        <!-- Grade selector -->
+        <div class="flex items-center gap-2">
+          <span class="text-base sm:text-lg font-black text-sky-800 whitespace-nowrap">🎓 年級</span>
+          <div class="grid grid-cols-2 gap-1.5 flex-1 bg-white/80 p-1 rounded-2xl border border-sky-200">
+            <button type="button" id="gradeBtn-4" onclick="setGrade(4)" class="btn-bounce py-2 rounded-xl font-extrabold text-sm">📘 四年級</button>
+            <button type="button" id="gradeBtn-6" onclick="setGrade(6)" class="btn-bounce py-2 rounded-xl font-extrabold text-sm">📗 六年級</button>
+          </div>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <label class="flex items-center gap-2 text-base sm:text-lg font-black text-sky-800 whitespace-nowrap">
             <span>🎯</span> 選擇單字範圍
@@ -208,21 +226,8 @@
           </span>
         </div>
 
-        <!-- Quick Range Pills -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <button type="button" onclick="setQuickRange(359, 445, this)" class="range-pill active-pill btn-bounce py-2 px-2.5 rounded-2xl font-extrabold text-xs sm:text-sm border-2 bg-sky-500 text-white border-sky-600 shadow-sm">
-            🌟 全部<br><span class="text-[11px] font-bold opacity-80">共 87 題</span>
-          </button>
-          <button type="button" onclick="setQuickRange(359, 387, this)" class="range-pill btn-bounce py-2 px-2.5 rounded-2xl font-extrabold text-xs sm:text-sm border-2 bg-white text-sky-700 border-sky-200 hover:bg-sky-100">
-            ☀️ 359~387<br><span class="text-[11px] font-bold opacity-80">形容詞與天氣</span>
-          </button>
-          <button type="button" onclick="setQuickRange(388, 416, this)" class="range-pill btn-bounce py-2 px-2.5 rounded-2xl font-extrabold text-xs sm:text-sm border-2 bg-white text-sky-700 border-sky-200 hover:bg-sky-100">
-            🦁 388~416<br><span class="text-[11px] font-bold opacity-80">自然與動物1</span>
-          </button>
-          <button type="button" onclick="setQuickRange(417, 445, this)" class="range-pill btn-bounce py-2 px-2.5 rounded-2xl font-extrabold text-xs sm:text-sm border-2 bg-white text-sky-700 border-sky-200 hover:bg-sky-100">
-            🏫 417~445<br><span class="text-[11px] font-bold opacity-80">動物2與場所</span>
-          </button>
-        </div>
+        <!-- Quick Range Pills (rendered from the selected grade) -->
+        <div id="quickPillsContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
 
         <!-- Custom Number Inputs -->
         <div class="grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] items-stretch gap-2 pt-1">
@@ -285,6 +290,13 @@
                 <div class="text-xs font-bold text-slate-600 mt-0.5">26 個字母的發音與圖片單字，可聽可玩，還有「看圖選字母」小測驗！</div>
               </div>
             </button>
+
+            <!-- Voice picker -->
+            <div class="sm:col-span-2 flex flex-wrap items-center gap-2 bg-slate-50 border-2 border-slate-200 rounded-2xl px-3 py-2">
+              <span class="text-sm font-extrabold text-slate-600 whitespace-nowrap">🗣️ 發音聲音</span>
+              <select id="ttsVoiceSelect" onchange="onVoiceChange(this.value)" class="flex-1 min-w-0 text-base font-bold text-slate-700 bg-white border border-slate-300 rounded-xl px-2 py-1"></select>
+              <button type="button" onclick="testVoice()" class="btn-bounce px-3 py-1.5 rounded-xl bg-sky-100 text-sky-700 font-black text-sm border-2 border-sky-300">🔊 試聽</button>
+            </div>
           </div>
         </div>
       </div>
@@ -351,7 +363,7 @@
       <!-- Vocabulary Preview Accordion -->
       <div class="pt-1 text-center">
         <button type="button" onclick="toggleWordListModal()" class="text-xs sm:text-sm font-extrabold text-slate-400 hover:text-sky-600 underline decoration-2 underline-offset-4">
-          📖 查看完整單字表 (359 ~ 445)
+          📖 查看完整單字表 (<span class="grade-range-label">359 ~ 445</span>)
         </button>
       </div>
     </section>
@@ -412,7 +424,7 @@
           
           <!-- Pronunciation Controls: Normal + Tortoise Slow Speed -->
           <div class="flex items-center justify-center gap-2.5 pt-1">
-            <button type="button" onclick="speakStudyWord(0.88)" class="btn-bounce inline-flex items-center gap-1.5 bg-sky-500 hover:bg-sky-600 text-white font-black px-4 py-2 rounded-full border-b-3 border-sky-700 text-sm sm:text-base shadow-sm">
+            <button type="button" onclick="speakStudyWord(0.8)" class="btn-bounce inline-flex items-center gap-1.5 bg-sky-500 hover:bg-sky-600 text-white font-black px-4 py-2 rounded-full border-b-3 border-sky-700 text-sm sm:text-base shadow-sm">
               <span>🔊</span> 正常發音
             </button>
             <button type="button" onclick="speakStudyWord(0.52)" class="btn-bounce inline-flex items-center gap-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-black px-3.5 py-2 rounded-full border-2 border-emerald-300 text-sm sm:text-base">
@@ -811,6 +823,7 @@
             <div class="flex gap-1 justify-center" data-row="qwertyuiop"></div>
             <div class="flex gap-1 justify-center px-3" data-row="asdfghjkl"></div>
             <div class="flex gap-1 justify-center" data-row="zxcvbnm⌫"></div>
+            <div class="flex gap-1 justify-center px-10" data-row="space"></div>
           </div>
           <div id="kbToggleRow" class="hidden text-center">
             <button type="button" id="kbToggleBtn" onclick="toggleMiniKb()" class="text-xs font-extrabold text-purple-600 underline underline-offset-2 py-1">⌨️ 改用手機系統鍵盤</button>
@@ -920,7 +933,7 @@
   <div id="wordListModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-white border-4 border-sky-300 rounded-[2rem] w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl animate-pop">
       <div class="p-4 sm:p-5 border-b-2 border-slate-100 flex items-center justify-between">
-        <h3 class="text-lg sm:text-xl font-black text-sky-700">📖 完整單字表 (359 ~ 445)</h3>
+        <h3 class="text-lg sm:text-xl font-black text-sky-700">📖 完整單字表 (<span class="grade-range-label">359 ~ 445</span>)</h3>
         <button onclick="toggleWordListModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-black w-9 h-9 rounded-full">✕</button>
       </div>
       <div id="modalWordListContent" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
@@ -986,7 +999,7 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
     // ==========================================
     // 1. COMPLETE VOCABULARY DATABASE (359 - 445) WITH CUTE EMOJI CLUES
     // ==========================================
-    const VOCAB_DB = [
+    const VOCAB_DB_G4 = [
       { id: 359, en: "cute", zh: "可愛的", icon: "🥰" },
       { id: 360, en: "smart", zh: "聰明的", icon: "🧠" },
       { id: 361, en: "funny", zh: "好笑的", icon: "🤣" },
@@ -1075,6 +1088,175 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
       { id: 444, en: "home", zh: "家", icon: "🏡" },
       { id: 445, en: "house", zh: "房子", icon: "🏠" }
     ];
+
+    // 六年級單字（編號 901–1050）
+    const VOCAB_DB_G6 = [
+      { id: 901, en: "market", zh: "市場", icon: "🧺" },
+      { id: 902, en: "store", zh: "商店", icon: "🏪" },
+      { id: 903, en: "supermarket", zh: "超市", icon: "🛒" },
+      { id: 904, en: "shopping mall", zh: "購物中心", icon: "🛍️" },
+      { id: 905, en: "restaurant", zh: "餐廳", icon: "🍽️" },
+      { id: 906, en: "cafe", zh: "咖啡館", icon: "☕" },
+      { id: 907, en: "bakery", zh: "麵包店", icon: "🥐" },
+      { id: 908, en: "library", zh: "圖書館", icon: "📚" },
+      { id: 909, en: "museum", zh: "博物館", icon: "🏛️" },
+      { id: 910, en: "park", zh: "公園", icon: "🌳" },
+      { id: 911, en: "garden", zh: "花園", icon: "🌷" },
+      { id: 912, en: "playground", zh: "遊樂場", icon: "🛝" },
+      { id: 913, en: "theater", zh: "劇院", icon: "🎟️" },
+      { id: 914, en: "cinema", zh: "電影院", icon: "🎬" },
+      { id: 915, en: "stadium", zh: "體育場", icon: "🏟️" },
+      { id: 916, en: "gym", zh: "健身房", icon: "🏋️" },
+      { id: 917, en: "pool", zh: "游泳池", icon: "🏊" },
+      { id: 918, en: "beach", zh: "海灘", icon: "🏖️" },
+      { id: 919, en: "mountain", zh: "山", icon: "⛰️" },
+      { id: 920, en: "forest", zh: "森林", icon: "🌲" },
+      { id: 921, en: "desert", zh: "沙漠", icon: "🏜️" },
+      { id: 922, en: "island", zh: "島嶼", icon: "🏝️" },
+      { id: 923, en: "market square", zh: "市集廣場", icon: "🎪" },
+      { id: 924, en: "office", zh: "辦公室", icon: "🏢" },
+      { id: 925, en: "company", zh: "公司", icon: "💼" },
+      { id: 926, en: "factory", zh: "工廠", icon: "🏭" },
+      { id: 927, en: "farm", zh: "農場", icon: "🚜" },
+      { id: 928, en: "airport", zh: "機場", icon: "✈️" },
+      { id: 929, en: "station", zh: "車站", icon: "🚉" },
+      { id: 930, en: "bus stop", zh: "公車站", icon: "🚏" },
+      { id: 931, en: "harbor", zh: "港口", icon: "⚓" },
+      { id: 932, en: "temple", zh: "寺廟", icon: "🛕" },
+      { id: 933, en: "church", zh: "教堂", icon: "⛪" },
+      { id: 934, en: "mosque", zh: "清真寺", icon: "🕌" },
+      { id: 935, en: "hospital", zh: "醫院", icon: "🏥" },
+      { id: 936, en: "clinic", zh: "診所", icon: "🩺" },
+      { id: 937, en: "pharmacy", zh: "藥局", icon: "💊" },
+      { id: 938, en: "hotel", zh: "旅館", icon: "🏨" },
+      { id: 939, en: "inn", zh: "小旅館", icon: "🛎️" },
+      { id: 940, en: "motel", zh: "汽車旅館", icon: "🚙" },
+      { id: 941, en: "guesthouse", zh: "民宿", icon: "🏡" },
+      { id: 942, en: "shop", zh: "商店", icon: "🧾" },
+      { id: 943, en: "barber", zh: "理髮師", icon: "💈" },
+      { id: 944, en: "hair salon", zh: "美髮沙龍", icon: "💇" },
+      { id: 945, en: "beauty salon", zh: "美容院", icon: "💅" },
+      { id: 946, en: "market stall", zh: "攤位", icon: "🍎" },
+      { id: 947, en: "bookstore", zh: "書店", icon: "📖" },
+      { id: 948, en: "toy store", zh: "玩具店", icon: "🧸" },
+      { id: 949, en: "flower shop", zh: "花店", icon: "💐" },
+      { id: 950, en: "shoe store", zh: "鞋店", icon: "👟" },
+      { id: 951, en: "clothes shop", zh: "服飾店", icon: "👕" },
+      { id: 952, en: "department store", zh: "百貨公司", icon: "🏬" },
+      { id: 953, en: "police", zh: "警察", icon: "👮" },
+      { id: 954, en: "fireman", zh: "消防員", icon: "🧑‍🚒" },
+      { id: 955, en: "nurse", zh: "護士", icon: "👩‍⚕️" },
+      { id: 956, en: "doctor", zh: "醫生", icon: "👨‍⚕️" },
+      { id: 957, en: "teacher", zh: "老師", icon: "🧑‍🏫" },
+      { id: 958, en: "student", zh: "學生", icon: "🧑‍🎓" },
+      { id: 959, en: "farmer", zh: "農夫", icon: "🧑‍🌾" },
+      { id: 960, en: "fisherman", zh: "漁夫", icon: "🎣" },
+      { id: 961, en: "worker", zh: "工人", icon: "👷" },
+      { id: 962, en: "waiter", zh: "男服務生", icon: "🤵" },
+      { id: 963, en: "waitress", zh: "女服務生", icon: "💁‍♀️" },
+      { id: 964, en: "cook", zh: "廚師", icon: "🧑‍🍳" },
+      { id: 965, en: "driver", zh: "駕駛", icon: "🚕" },
+      { id: 966, en: "pilot", zh: "飛行員", icon: "🧑‍✈️" },
+      { id: 967, en: "soldier", zh: "士兵", icon: "🪖" },
+      { id: 968, en: "postman", zh: "郵差", icon: "📮" },
+      { id: 969, en: "shopkeeper", zh: "店主", icon: "🏷️" },
+      { id: 970, en: "artist", zh: "藝術家", icon: "🎨" },
+      { id: 971, en: "singer", zh: "歌手", icon: "🎤" },
+      { id: 972, en: "dancer", zh: "舞者", icon: "💃" },
+      { id: 973, en: "actor", zh: "男演員", icon: "🎭" },
+      { id: 974, en: "actress", zh: "女演員", icon: "🎞️" },
+      { id: 975, en: "writer", zh: "作家", icon: "✍️" },
+      { id: 976, en: "reporter", zh: "記者", icon: "📰" },
+      { id: 977, en: "scientist", zh: "科學家", icon: "🧑‍🔬" },
+      { id: 978, en: "engineer", zh: "工程師", icon: "🧑‍💻" },
+      { id: 979, en: "lawyer", zh: "律師", icon: "⚖️" },
+      { id: 980, en: "judge", zh: "法官", icon: "🧑‍⚖️" },
+      { id: 981, en: "police officer", zh: "警員", icon: "🚔" },
+      { id: 982, en: "king", zh: "國王", icon: "👑" },
+      { id: 983, en: "queen", zh: "女王", icon: "👸" },
+      { id: 984, en: "prince", zh: "王子", icon: "🤴" },
+      { id: 985, en: "princess", zh: "公主", icon: "🎀" },
+      { id: 986, en: "president", zh: "總統", icon: "🎖️" },
+      { id: 987, en: "leader", zh: "領導者", icon: "🧭" },
+      { id: 988, en: "boss", zh: "老闆", icon: "👔" },
+      { id: 989, en: "clerk", zh: "職員", icon: "🗂️" },
+      { id: 990, en: "manager", zh: "經理", icon: "📋" },
+      { id: 991, en: "business", zh: "商業", icon: "💼" },
+      { id: 992, en: "company", zh: "公司", icon: "🏢" },
+      { id: 993, en: "office worker", zh: "上班族", icon: "🧑‍💼" },
+      { id: 994, en: "businessman", zh: "生意人", icon: "👨‍💼" },
+      { id: 995, en: "businesswoman", zh: "女商人", icon: "👩‍💼" },
+      { id: 996, en: "customer", zh: "顧客", icon: "🙋" },
+      { id: 997, en: "client", zh: "客戶", icon: "💳" },
+      { id: 998, en: "partner", zh: "夥伴", icon: "🤝" },
+      { id: 999, en: "team", zh: "團隊", icon: "🏅" },
+      { id: 1000, en: "group", zh: "群體", icon: "🧩" },
+      { id: 1001, en: "friend", zh: "朋友", icon: "🧑‍🤝‍🧑" },
+      { id: 1002, en: "classmate", zh: "同學", icon: "🎒" },
+      { id: 1003, en: "neighbor", zh: "鄰居", icon: "🏘️" },
+      { id: 1004, en: "stranger", zh: "陌生人", icon: "🕵️" },
+      { id: 1005, en: "guest", zh: "客人", icon: "🙋‍♂️" },
+      { id: 1006, en: "host", zh: "主人", icon: "🥂" },
+      { id: 1007, en: "visitor", zh: "訪客", icon: "🚪" },
+      { id: 1008, en: "tourist", zh: "觀光客", icon: "🧳" },
+      { id: 1009, en: "guide", zh: "導遊", icon: "🗺️" },
+      { id: 1010, en: "leader", zh: "領導", icon: "🚩" },
+      { id: 1011, en: "member", zh: "成員", icon: "🪪" },
+      { id: 1012, en: "people", zh: "人們", icon: "👥" },
+      { id: 1013, en: "person", zh: "人", icon: "🧍" },
+      { id: 1014, en: "man", zh: "男人", icon: "👨" },
+      { id: 1015, en: "woman", zh: "女人", icon: "👩" },
+      { id: 1016, en: "boy", zh: "男孩", icon: "👦" },
+      { id: 1017, en: "girl", zh: "女孩", icon: "👧" },
+      { id: 1018, en: "child", zh: "小孩", icon: "🧒" },
+      { id: 1019, en: "baby", zh: "嬰兒", icon: "👶" },
+      { id: 1020, en: "family", zh: "家庭", icon: "👨‍👩‍👧‍👦" },
+      { id: 1021, en: "father", zh: "父親", icon: "👨" },
+      { id: 1022, en: "mother", zh: "母親", icon: "👩" },
+      { id: 1023, en: "parent", zh: "父母", icon: "👪" },
+      { id: 1024, en: "son", zh: "兒子", icon: "👦" },
+      { id: 1025, en: "daughter", zh: "女兒", icon: "👧" },
+      { id: 1026, en: "brother", zh: "兄弟", icon: "👬" },
+      { id: 1027, en: "sister", zh: "姊妹", icon: "👭" },
+      { id: 1028, en: "uncle", zh: "叔叔／舅舅", icon: "🧔" },
+      { id: 1029, en: "aunt", zh: "阿姨／姑姑", icon: "👩‍🦰" },
+      { id: 1030, en: "cousin", zh: "堂表兄弟姊妹", icon: "👫" },
+      { id: 1031, en: "grandfather", zh: "祖父", icon: "👴" },
+      { id: 1032, en: "grandmother", zh: "祖母", icon: "👵" },
+      { id: 1033, en: "grandparent", zh: "祖父母", icon: "🧓" },
+      { id: 1034, en: "grandson", zh: "孫子", icon: "🧒" },
+      { id: 1035, en: "granddaughter", zh: "孫女", icon: "👧" },
+      { id: 1036, en: "relative", zh: "親戚", icon: "🌳" },
+      { id: 1037, en: "husband", zh: "丈夫", icon: "🤵‍♂️" },
+      { id: 1038, en: "wife", zh: "妻子", icon: "👰" },
+      { id: 1039, en: "couple", zh: "夫妻", icon: "💑" },
+      { id: 1040, en: "marriage", zh: "婚姻", icon: "📜" },
+      { id: 1041, en: "wedding", zh: "婚禮", icon: "💒" },
+      { id: 1042, en: "ring", zh: "戒指", icon: "💍" },
+      { id: 1043, en: "love", zh: "愛", icon: "❤️" },
+      { id: 1044, en: "like", zh: "喜歡", icon: "👍" },
+      { id: 1045, en: "hate", zh: "討厭", icon: "💢" },
+      { id: 1046, en: "friend", zh: "朋友", icon: "🤗" },
+      { id: 1047, en: "friendship", zh: "友誼", icon: "💞" },
+      { id: 1048, en: "relationship", zh: "關係", icon: "🔗" },
+      { id: 1049, en: "neighbor", zh: "鄰居", icon: "🚪" },
+      { id: 1050, en: "community", zh: "社區", icon: "🌆" }
+    ];
+
+    // 年級設定：四年級 359–445，六年級 901–1050
+    const GRADES = {
+      4: {
+        label: '四年級', icon: '📘', db: VOCAB_DB_G4, min: 359, max: 445,
+        pills: [[359, 387, '☀️', '形容詞與天氣'], [388, 416, '🦁', '自然與動物1'], [417, 445, '🏫', '動物2與場所']]
+      },
+      6: {
+        label: '六年級', icon: '📗', db: VOCAB_DB_G6, min: 901, max: 1050,
+        pills: [[901, 929, '🏬', '場所與地點'], [930, 958, '🏥', '商店與職業'], [959, 987, '👷', '各種職業'], [988, 1016, '🤝', '商業與人群'], [1017, 1050, '👨‍👩‍👧', '家人與關係']]
+      }
+    };
+    let currentGrade = 4;
+    let VOCAB_DB = VOCAB_DB_G4;   // always points at the active grade's word list
+
 
     // Cheerful praise messages & cute emojis
     const PRAISE_MESSAGES = [
@@ -1218,7 +1400,7 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
 
     function updateGamificationHeader() {
       document.getElementById('totalStarsDisplay').textContent = progressData.stars;
-      document.getElementById('masteredTotalDisplay').textContent = progressData.masteredIds.length;
+      document.getElementById('masteredTotalDisplay').textContent = progressData.masteredIds.filter(id => VOCAB_DB.some(w => w.id === id)).length;
 
       let currentTier = RANK_TIERS[0];
       for (const tier of RANK_TIERS) {
@@ -1325,17 +1507,6 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
     // ==========================================
     // 4. SPEECH SYNTHESIS (PRONUNCIATION)
     // ==========================================
-    function speakWord(text, rate = 0.88) {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = rate;
-        utterance.pitch = 1.05;
-        window.speechSynthesis.speak(utterance);
-      }
-    }
-
     function speakCurrentWord() {
       const currentItem = state.quizList[state.currentIndex];
       if (currentItem) {
@@ -1442,8 +1613,8 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
       const errEl = document.getElementById('rangeErrorMsg');
       const countBadge = document.getElementById('rangeCountBadge');
 
-      if (isNaN(start) || isNaN(end) || start < 359 || end > 445 || start > end) {
-        errEl.textContent = "⚠️ 請輸入有效的編號範圍（359 到 445 之間，且起始編號不能大於結束編號）";
+      if (isNaN(start) || isNaN(end) || start < GRADES[currentGrade].min || end > GRADES[currentGrade].max || start > end) {
+        errEl.textContent = `⚠️ 請輸入有效的編號範圍（${GRADES[currentGrade].min} 到 ${GRADES[currentGrade].max} 之間，且起始編號不能大於結束編號）`;
         errEl.classList.remove('hidden');
         countBadge.innerHTML = `範圍有誤`;
         return null;
@@ -1604,7 +1775,7 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
       }
 
       if (autoSpeak) {
-        setTimeout(() => speakWord(item.en, 0.88), 180);
+        setTimeout(() => speakWord(item.en, 0.8), 180);
       }
     }
 
@@ -1660,7 +1831,7 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
     // ==========================================
     // 6E. LISTENING PLAYER (單字聽力播放器)
     // ==========================================
-    const LISTEN_RATE = { slow: 0.52, normal: 0.88 };
+    const LISTEN_RATE = { slow: 0.52, normal: 0.8 };
     const LISTEN_GAP_MS = { slow: 1400, normal: 900 };
 
     function startListenMode() {
@@ -2277,10 +2448,12 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
         const el = document.getElementById('spellingInput');
         if (el.disabled) return;
         if (key === 'BACK') el.value = el.value.slice(0, -1);
+        else if (key === 'SPACE') { if (el.value && !el.value.endsWith(' ')) el.value += ' '; }
         else el.value += key.toLowerCase();
         el.focus();
         return;
       }
+      if (key === 'SPACE') return; // cloze mode: spaces are already shown
       const inputs = Array.from(document.querySelectorAll('.cloze-input'));
       if (!inputs.length) return;
       const cur = inputs.includes(document.activeElement)
@@ -2302,14 +2475,15 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
 
     function buildMiniKeyboard() {
       document.querySelectorAll('#miniKeyboard [data-row]').forEach(row => {
-        const keys = row.dataset.row.indexOf('⌫') >= 0 ? ['z','x','c','v','b','n','m','BACK'] : row.dataset.row.split('');
+        const keys = row.dataset.row === 'space' ? ['SPACE']
+          : row.dataset.row.indexOf('⌫') >= 0 ? ['z','x','c','v','b','n','m','BACK'] : row.dataset.row.split('');
         keys.forEach(k => {
           const b = document.createElement('button');
           b.type = 'button';
           b.tabIndex = -1;
           b.className = 'mini-key h-11 rounded-xl bg-white border-b-4 border-purple-300 text-lg font-black text-purple-800 ' +
             (k === 'BACK' ? 'flex-[1.7] bg-rose-50 text-rose-600 border-rose-300' : 'flex-1');
-          b.textContent = k === 'BACK' ? '⌫' : k.toUpperCase();
+          b.textContent = k === 'BACK' ? '⌫' : (k === 'SPACE' ? '␣ 空白' : k.toUpperCase());
           // pointerdown + preventDefault: the key works instantly and the input keeps focus
           b.addEventListener('pointerdown', e => { e.preventDefault(); kbPress(k); });
           b.addEventListener('click', e => e.preventDefault());
@@ -2357,7 +2531,7 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
       { l: 'Y', ipa: '/j/',  en: 'yo-yo',    zh: '溜溜球', icon: '🪀' },
       { l: 'Z', ipa: '/z/',  en: 'zebra',    zh: '斑馬',   icon: '🦓' }
     ];
-    const PH_RATE = { slow: 0.52, normal: 0.88 };
+    const PH_RATE = { slow: 0.52, normal: 0.8 };
     const PH = { tab: 'chart', speed: 'slow', playing: false, token: 0, idx: -1, aidx: -1, quiz: null };
 
     function startPhonics() {
@@ -2397,11 +2571,11 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
     function renderPhonicsGrid() {
       document.getElementById('phGrid').innerHTML = PHONICS.map((it, i) => `
         <button type="button" id="phCard-${i}" onclick="phTap(${i})" class="btn-bounce rounded-3xl border-3 p-2.5 text-center flex flex-col items-center gap-0.5 ${it.vowel ? 'bg-amber-50 border-amber-300' : 'bg-white border-pink-200'}">
-          <div class="text-2xl font-black ${it.vowel ? 'text-amber-700' : 'text-pink-700'}">${it.l}${it.l.toLowerCase()}</div>
-          <div class="text-sm font-black text-slate-500">${it.ipa}</div>
+          <div class="en-clear text-3xl font-bold ${it.vowel ? 'text-amber-700' : 'text-pink-700'}">${it.l}${it.l.toLowerCase()}</div>
+          <div class="ipa text-lg text-slate-600">${it.ipa}</div>
           <div class="text-4xl leading-tight">${it.icon}</div>
-          <div class="font-black text-slate-800 text-base">${it.en}</div>
-          <div class="text-xs font-bold text-slate-500">${it.zh}</div>
+          <div class="en-clear font-bold text-slate-800 text-xl">${it.en}</div>
+          <div class="text-sm font-bold text-slate-500">${it.zh}</div>
         </button>`).join('');
     }
 
@@ -2506,10 +2680,10 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
     function renderPhAudioGrid() {
       document.getElementById('phaGrid').innerHTML = PH_CLIPS.map((c, i) => `
         <button type="button" id="phaCard-${i}" onclick="phaTap(${i})" class="btn-bounce rounded-3xl border-3 p-2.5 text-center flex flex-col items-center gap-0.5 bg-white border-sky-200">
-          <div class="text-2xl font-black text-sky-700">${c.l}${c.l.toLowerCase()}</div>
+          <div class="en-clear text-3xl font-bold text-sky-700">${c.l}${c.l.toLowerCase()}</div>
           <div class="text-4xl leading-tight">${c.icon}</div>
-          <div class="font-black text-slate-800 text-base">${c.en}</div>
-          <div class="text-xs font-bold text-slate-500">${c.zh} 🔊</div>
+          <div class="en-clear font-bold text-slate-800 text-xl">${c.en}</div>
+          <div class="text-sm font-bold text-slate-500">${c.zh} 🔊</div>
         </button>`).join('') || '<div class="col-span-full text-center text-sm font-bold text-slate-400 py-6">沒有可用的音檔</div>';
       phUpdateButtons();
     }
@@ -2615,13 +2789,13 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
       box.innerHTML = `
         <div class="text-sm font-black text-slate-400">第 ${q.i + 1} / ${q.list.length} 題　⭐ 答對 ${q.score}</div>
         <div class="text-7xl">${it.icon}</div>
-        <button type="button" onclick="speakWord('${it.en}', 0.88)" class="btn-bounce px-5 py-2 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-800 font-black border-2 border-sky-300">🔊 聽單字</button>
+        <button type="button" onclick="speakWord('${it.en}', 0.8)" class="btn-bounce px-5 py-2 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-800 font-black border-2 border-sky-300">🔊 聽單字</button>
         <div class="text-base sm:text-lg font-black text-slate-700">${isBox ? '這個單字的「字尾」發 /ks/，是哪個字母？' : '這個單字是用哪個字母開頭？'}</div>
         <div class="grid grid-cols-2 gap-2" id="phChoices">
           ${q.choices.map((c, k) => `<button type="button" onclick="phQuizAnswer(${k})" class="btn-bounce py-3 rounded-2xl bg-white hover:bg-pink-50 border-2 border-pink-200 text-2xl font-black text-pink-700">${c.l}${c.l.toLowerCase()}</button>`).join('')}
         </div>
         <div id="phQuizFeedback" class="min-h-[3rem] text-base font-black"></div>`;
-      speakWord(it.en, 0.88);
+      speakWord(it.en, 0.8);
     }
 
     function phQuizAnswer(k) {
@@ -2643,8 +2817,111 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
       else playWrongSound();
       const last = q.i >= q.list.length - 1;
       fb.innerHTML = `
-        <div class="${ok ? 'text-emerald-600' : 'text-rose-600'}">${ok ? '✅ 答對了！' : '❌ 差一點點！'} ${it.l}${it.l.toLowerCase()} ${it.ipa} — ${it.en}（${it.zh}）</div>
+        <div class="${ok ? 'text-emerald-600' : 'text-rose-600'}">${ok ? '✅ 答對了！' : '❌ 差一點點！'} <span class="en-clear">${it.l}${it.l.toLowerCase()}</span> <span class="ipa">${it.ipa}</span> — <span class="en-clear">${it.en}</span>（${it.zh}）</div>
         <button type="button" onclick="PH.quiz.i++;phQuizRender()" class="btn-bounce mt-2 w-full py-3 rounded-3xl bg-sky-500 hover:bg-sky-600 text-white font-black border-b-4 border-sky-700">${last ? '🏆 查看成績' : '➡️ 下一題'}</button>`;
+    }
+
+    // ==========================================
+    // 6J. VOICE SELECTION (prefer a clear male English voice)
+    // ==========================================
+    const MALE_VOICE_RE = /\b(david|mark|guy|daniel|alex|aaron|fred|arthur|george|james|ryan|thomas|oliver|rishi|brian|matthew|davis|andrew|christopher|eric|roger|steffan|tom|male|man)\b/i;
+    const FEMALE_VOICE_RE = /\b(zira|samantha|karen|victoria|susan|aria|jenny|ava|moira|tessa|fiona|allison|serena|kate|catherine|female|emma|michelle|sara|sarah|linda|hazel|libby|sonia|natasha|clara|joanna|kendra|kimberly|salli|ivy|nicole|amy|emily|zoe|woman)\b/i;
+    let TTS_VOICES = [];
+    let ttsVoiceName = null;
+
+    function isMaleVoice(v) { return MALE_VOICE_RE.test(v.name) && !FEMALE_VOICE_RE.test(v.name); }
+
+    function pickVoice() {
+      if (ttsVoiceName) {
+        const chosen = TTS_VOICES.find(v => v.name === ttsVoiceName);
+        if (chosen) return chosen;
+      }
+      const us = v => /en[-_]US/i.test(v.lang);
+      return TTS_VOICES.find(v => us(v) && isMaleVoice(v))
+        || TTS_VOICES.find(isMaleVoice)
+        || TTS_VOICES.find(v => us(v) && !FEMALE_VOICE_RE.test(v.name))
+        || TTS_VOICES.find(us)
+        || TTS_VOICES[0] || null;
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      TTS_VOICES = window.speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+      const sel = document.getElementById('ttsVoiceSelect');
+      if (!sel) return;
+      const autoV = (() => { const saved = ttsVoiceName; ttsVoiceName = null; const v = pickVoice(); ttsVoiceName = saved; return v; })();
+      sel.innerHTML = `<option value="">${autoV ? (isMaleVoice(autoV) ? '自動（男聲：' : '自動（找不到明確的男聲，用：') + escapeHtml(autoV.name) + '）' : '自動'}</option>` +
+        TTS_VOICES.map(v => `<option value="${escapeHtml(v.name)}">${isMaleVoice(v) ? '♂ ' : ''}${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('');
+      sel.value = ttsVoiceName && TTS_VOICES.some(v => v.name === ttsVoiceName) ? ttsVoiceName : '';
+    }
+
+    function onVoiceChange(val) {
+      ttsVoiceName = val || null;
+      try { localStorage.setItem('vocab_adventure_voice', val || ''); } catch (e) {}
+      testVoice();
+    }
+
+    function testVoice() { speakWord('Hello. Apple, banana, cat.', 0.8); }
+
+    function initVoices() {
+      try { ttsVoiceName = localStorage.getItem('vocab_adventure_voice') || null; } catch (e) {}
+      loadVoices();
+      if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    // ==========================================
+    // 6K. GRADE SELECTION (四年級 / 六年級)
+    // ==========================================
+    function renderQuickPills() {
+      const G = GRADES[currentGrade];
+      const base = "range-pill btn-bounce py-2 px-2.5 rounded-2xl font-extrabold text-xs sm:text-sm border-2 ";
+      const on = base + "active-pill bg-sky-500 text-white border-sky-600 shadow-sm";
+      const off = base + "bg-white text-sky-700 border-sky-200 hover:bg-sky-100";
+      let html = `<button type="button" onclick="setQuickRange(${G.min}, ${G.max}, this)" class="${on}">🌟 全部<br><span class="text-[11px] font-bold opacity-80">共 ${G.db.length} 題</span></button>`;
+      G.pills.forEach(([a, b, ic, label]) => {
+        html += `<button type="button" onclick="setQuickRange(${a}, ${b}, this)" class="${off}">${ic} ${a}~${b}<br><span class="text-[11px] font-bold opacity-80">${label}</span></button>`;
+      });
+      document.getElementById('quickPillsContainer').innerHTML = html;
+    }
+
+    function setGrade(g) {
+      g = (g === 6) ? 6 : 4;
+      const G = GRADES[g];
+      currentGrade = g;
+      VOCAB_DB = G.db;
+      try { localStorage.setItem('vocab_adventure_grade', String(g)); } catch (e) {}
+
+      // Range inputs follow the grade
+      const st = document.getElementById('startIdInput'), en = document.getElementById('endIdInput');
+      [st, en].forEach(el => { el.min = G.min; el.max = G.max; });
+      st.value = G.min;
+      en.value = G.max;
+      state.startId = G.min;
+      state.endId = G.max;
+
+      // Forget anything built from the other grade's words
+      state.activeRange = [];
+      state.studyOrder = [];
+      state.studyList = [];
+
+      renderQuickPills();
+      document.querySelectorAll('.grade-range-label').forEach(el => { el.textContent = `${G.min} ~ ${G.max}`; });
+      document.getElementById('masteredDenomDisplay').textContent = G.db.length;
+
+      const on = "btn-bounce py-2 rounded-xl font-extrabold text-sm bg-sky-500 text-white shadow-sm";
+      const off = "btn-bounce py-2 rounded-xl font-extrabold text-sm text-slate-500 hover:bg-sky-50";
+      document.getElementById('gradeBtn-4').className = g === 4 ? on : off;
+      document.getElementById('gradeBtn-6').className = g === 6 ? on : off;
+
+      updateGamificationHeader();
+      populateModalWordList();
+      validateAndCountRange();
+    }
+
+    function initGrade() {
+      let g = 4;
+      try { g = parseInt(localStorage.getItem('vocab_adventure_grade'), 10) === 6 ? 6 : 4; } catch (e) {}
+      setGrade(g);
     }
 
     // ==========================================
@@ -2943,16 +3220,16 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
     // ==========================================
     // 4. SPEECH SYNTHESIS (PRONUNCIATION)
     // ==========================================
-    function speakWord(text, rate = 0.88, onEnd = null) {
+    function speakWord(text, rate = 0.8, onEnd = null) {
       if (!('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'en-US';
       utterance.rate = rate;
-      utterance.pitch = 1.05;
-      const voices = window.speechSynthesis.getVoices();
-      const v = voices.find(x => x.lang === 'en-US') || voices.find(x => x.lang && x.lang.startsWith('en'));
-      if (v) utterance.voice = v;
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
+      const v = pickVoice();
+      if (v) { utterance.voice = v; utterance.lang = v.lang; }
       if (onEnd) { utterance.onend = onEnd; utterance.onerror = onEnd; }
       window.speechSynthesis.speak(utterance);
     }
@@ -3046,8 +3323,8 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
       const errEl = document.getElementById('rangeErrorMsg');
       const countBadge = document.getElementById('rangeCountBadge');
 
-      if (isNaN(start) || isNaN(end) || start < 359 || end > 445 || start > end) {
-        errEl.textContent = "⚠️ 請輸入有效的編號範圍（359 到 445 之間，且起始編號不能大於結束編號）";
+      if (isNaN(start) || isNaN(end) || start < GRADES[currentGrade].min || end > GRADES[currentGrade].max || start > end) {
+        errEl.textContent = `⚠️ 請輸入有效的編號範圍（${GRADES[currentGrade].min} 到 ${GRADES[currentGrade].max} 之間，且起始編號不能大於結束編號）`;
         errEl.classList.remove('hidden');
         countBadge.innerHTML = `範圍有誤`;
         return null;
@@ -3267,7 +3544,8 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
 
     // --- Spelling Mode Functions (Full Word & Cloze Letter Tiles) ---
     function generateClozeMask(word) {
-      const len = word.length;
+      const letterCount = word.replace(/[^a-zA-Z]/g, '').length;
+      const len = letterCount;
       // Determine how many letters to blank out (~40% to 50%)
       let numBlanks = 1;
       if (len <= 3) numBlanks = 1;
@@ -3275,11 +3553,12 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
       else if (len <= 7) numBlanks = 3;
       else numBlanks = Math.max(4, Math.floor(len * 0.45));
 
-      const indices = Array.from({ length: len }, (_, i) => i);
-      const shuffledIndices = shuffleArray(indices);
-      const blankSet = new Set(shuffledIndices.slice(0, numBlanks));
+      // Only real letters can become blanks (never spaces or hyphens)
+      const letterIdx = [];
+      word.split('').forEach((ch, i) => { if (/[a-zA-Z]/.test(ch)) letterIdx.push(i); });
+      const blankSet = new Set(shuffleArray(letterIdx).slice(0, numBlanks));
 
-      return indices.map(i => blankSet.has(i));
+      return word.split('').map((_, i) => blankSet.has(i));
     }
 
     function setupSpelling(item) {
@@ -3372,8 +3651,12 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
         } else {
           // Revealed static letter tile
           const tile = document.createElement('div');
-          tile.textContent = ch;
-          tile.className = "w-11 h-14 sm:w-[3.25rem] sm:h-16 flex items-center justify-center text-2xl sm:text-3xl font-black text-slate-700 bg-amber-50 border-2 border-amber-200 rounded-2xl select-none shadow-xs";
+          if (ch === ' ') {
+            tile.className = "w-4 h-14 sm:h-16"; // word gap
+          } else {
+            tile.textContent = ch;
+            tile.className = "w-11 h-14 sm:w-[3.25rem] sm:h-16 flex items-center justify-center text-2xl sm:text-3xl font-black text-slate-700 bg-amber-50 border-2 border-amber-200 rounded-2xl select-none shadow-xs";
+          }
           container.appendChild(tile);
         }
       });
@@ -3445,7 +3728,7 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
 
       if (state.spellingSubMode === 'full') {
         const inputEl = document.getElementById('spellingInput');
-        userWord = inputEl.value.trim();
+        userWord = inputEl.value.trim().replace(/\s+/g, ' ');
         if (!userWord) {
           inputEl.classList.add('animate-shake');
           setTimeout(() => inputEl.classList.remove('animate-shake'), 400);
@@ -3688,11 +3971,11 @@ const PHONICS_AUDIO=[{"l":"A","en":"apple","b64":"SUQzBAAAAAAAM1RJVDIAAAAHAAADYX
     // Initialize on Load
     window.addEventListener('DOMContentLoaded', () => {
       loadProgress();
+      initGrade();
       initBuiltinAudio();
       initMiniKeyboard();
       initPhonicsAudio();
-      populateModalWordList();
-      validateAndCountRange();
+      initVoices();
     });
   </script>
 </body>
